@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getSessionFromCookie } from '@/lib/session';
 import { prisma, isDbDisabled } from '@/lib/db';
+import { adminDeleteChatMessage } from '@/lib/chat-storage';
+import { redis } from '@/lib/redis';
 
 export async function GET() {
   try {
@@ -58,18 +60,28 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: 'Message ID parameter required' }, { status: 400 });
     }
 
-    if (!isDbDisabled()) {
-      try {
-        await prisma.chatMessage.delete({
-          where: { id: messageId },
-        });
-        return NextResponse.json({ success: true, messageId });
-      } catch (err) {
-        console.warn('[Admin Chat DELETE DB Error]:', err);
-      }
+    const deleted = await adminDeleteChatMessage(messageId);
+
+    if (!deleted) {
+      return NextResponse.json({ error: 'Message not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true });
+    // Broadcast delete event over Socket.io so connected clients update immediately
+    try {
+      await redis.publish('socket-emit', JSON.stringify({
+        room: `group:${deleted.conversationId}`,
+        event: 'message:deleted',
+        data: { messageId: deleted.id, conversationId: deleted.conversationId },
+      }));
+    } catch (rErr) {
+      console.warn('[Admin Chat DELETE Publish Warn]:', rErr);
+    }
+
+    return NextResponse.json({
+      success: true,
+      messageId: deleted.id,
+      conversationId: deleted.conversationId,
+    });
   } catch (error) {
     console.error('[API /admin/chat DELETE Error]:', error);
     return NextResponse.json({ error: (error as Error).message }, { status: 500 });

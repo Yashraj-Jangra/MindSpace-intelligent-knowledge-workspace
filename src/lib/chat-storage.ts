@@ -500,6 +500,39 @@ export async function deleteChatMessage(
   return msg;
 }
 
+export async function adminDeleteChatMessage(
+  messageId: string
+): Promise<{ id: string; conversationId: string } | null> {
+  if (!isDbDisabled()) {
+    try {
+      const msg = await prisma.chatMessage.findUnique({
+        where: { id: messageId },
+        select: { id: true, conversationId: true },
+      });
+
+      if (!msg) {
+        return null;
+      }
+
+      await prisma.chatMessage.delete({
+        where: { id: messageId },
+      });
+
+      return { id: msg.id, conversationId: msg.conversationId };
+    } catch (err) {
+      console.warn('[Chat Storage] DB admin delete message failed:', err);
+    }
+  }
+
+  const store = readChatStore();
+  const idx = store.messages.findIndex((m) => m.id === messageId);
+  if (idx === -1) return null;
+
+  const [removed] = store.messages.splice(idx, 1);
+  writeChatStore(store);
+  return { id: removed.id, conversationId: removed.conversationId };
+}
+
 export async function markMessagesAsRead(
   conversationId: string,
   userId: string

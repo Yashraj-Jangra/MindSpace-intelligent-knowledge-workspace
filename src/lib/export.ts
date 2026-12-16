@@ -149,18 +149,38 @@ export function exportToPng(
   title: string,
   nodes: ReactFlowNode[],
   edges: ReactFlowEdge[],
+  onError?: (error: Error) => void,
 ) {
   const svgString = exportToSvg(title, nodes, edges);
   const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const img = new Image();
 
+  const reportError = (error: Error) => {
+    console.error("[exportToPng]", error);
+    if (onError) {
+      onError(error);
+    } else if (
+      typeof window !== "undefined" &&
+      typeof window.alert === "function"
+    ) {
+      window.alert(
+        "Failed to export PNG image. Please try exporting as SVG instead.",
+      );
+    }
+  };
+
   img.onload = () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = img.width * 2; // 2x high resolution
-    canvas.height = img.height * 2;
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width * 2; // 2x high resolution
+      canvas.height = img.height * 2;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        throw new Error(
+          "Unable to initialize 2D canvas context for PNG export.",
+        );
+      }
       ctx.scale(2, 2);
       ctx.drawImage(img, 0, 0);
       const pngUrl = canvas.toDataURL("image/png");
@@ -170,8 +190,22 @@ export function exportToPng(
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+    } catch (err) {
+      const error =
+        err instanceof Error ? err : new Error("Failed to export PNG image.");
+      reportError(error);
+    } finally {
+      URL.revokeObjectURL(url);
     }
+  };
+
+  img.onerror = () => {
     URL.revokeObjectURL(url);
+    reportError(
+      new Error(
+        "Failed to export PNG: the diagram SVG could not be decoded as an image.",
+      ),
+    );
   };
 
   img.src = url;

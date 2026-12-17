@@ -45,9 +45,10 @@ export async function getSessionFromCookie(): Promise<SessionUser | null> {
     if (!decoded) return null;
 
     // Fetch fresh user data from DB/local store to prevent stale role values in JWT token
+    // and to ensure deleted/deactivated users cannot remain authenticated
     const freshUser = await getUserById(decoded.id);
     if (!freshUser) {
-      return decoded;
+      return null; // User deleted or deactivated - terminate session
     }
 
     return {

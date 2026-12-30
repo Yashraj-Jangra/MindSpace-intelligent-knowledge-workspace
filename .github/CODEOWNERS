@@ -1,0 +1,16 @@
+# MindSpace Code Owners
+# Auto-requests maintainer review on pull requests.
+
+* @Yashraj-Jangra
+
+# Extra attention: governance, workflows, security, schema, and dependencies
+/.github/ @Yashraj-Jangra
+/.coderabbit.yaml @Yashraj-Jangra
+/package.json @Yashraj-Jangra
+/package-lock.json @Yashraj-Jangra
+/prisma/ @Yashraj-Jangra
+/server.ts @Yashraj-Jangra
+/src/lib/session.ts @Yashraj-Jangra
+/src/lib/auth-storage.ts @Yashraj-Jangra
+/src/app/api/admin/ @Yashraj-Jangra
+/src/app/api/auth/ @Yashraj-Jangra

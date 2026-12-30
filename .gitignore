@@ -7,6 +7,14 @@ node_modules/
 /.next/
 /out/
 
+# TypeScript build cache
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# Test coverage & logs
+coverage/
+*.log
+
 # Environment files
 .env
 .env.*

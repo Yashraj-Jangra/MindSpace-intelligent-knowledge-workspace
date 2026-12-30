@@ -1,0 +1,64 @@
+---
+name: CodeRabbit Review Ping
+
+"on":
+  pull_request_target:
+    branches: [master]
+    types: [opened, synchronize, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: coderabbit-ping-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Ping CodeRabbit (< 10 stars)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Post @coderabbitai review when needed
+        # Security: pull_request_target never checks out or executes PR code.
+        # Note: if CodeRabbit ignores github-actions[bot] comments, add a
+        # fine-grained PAT secret named CODERABBIT_PING_TOKEN (PR write scope).
+        env:
+          GH_TOKEN: ${{ secrets.CODERABBIT_PING_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+
+          if [ "$IS_DRAFT" = "true" ]; then
+            echo "Skipping draft PR #$PR_NUMBER."
+            exit 0
+          fi
+
+          case "$PR_AUTHOR" in
+            "dependabot[bot]"|"renovate[bot]"|"github-actions[bot]")
+              echo "Skipping bot PR authored by $PR_AUTHOR."
+              exit 0
+              ;;
+          esac
+
+          STARS=$(gh api "repos/$REPO" --jq '.stargazers_count')
+          if [ "$STARS" -ge 10 ]; then
+            echo "Repo has $STARS stars (>= 10); CodeRabbit auto-review handles PRs natively."
+            exit 0
+          fi
+
+          MARKER="<!-- coderabbit-ping:${HEAD_SHA} -->"
+          EXISTING=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate --jq '.[].body')
+          if printf '%s\n' "$EXISTING" | grep -qF "$MARKER"; then
+            echo "Already pinged CodeRabbit for commit $HEAD_SHA."
+            exit 0
+          fi
+
+          BODY=$(printf '@coderabbitai review\n\n%s' "$MARKER")
+          gh pr comment "$PR_NUMBER" --repo "$REPO" --body "$BODY"
+          echo "Pinged CodeRabbit on PR #$PR_NUMBER for commit $HEAD_SHA."

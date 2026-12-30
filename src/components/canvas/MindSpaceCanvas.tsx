@@ -18,6 +18,7 @@ import {
 import { ConceptNode } from "../nodes/ConceptNode";
 import { FrameNode } from "../nodes/FrameNode";
 import { CanvasTemplateModal } from "./CanvasTemplateModal";
+import { getCanvasSyncFingerprint } from "./canvas-sync";
 import { LayoutGrid, ShieldCheck, Layout, Sparkles } from "lucide-react";
 import { calculateElkLayout } from "@/lib/graph/layout";
 import { MindSpaceNodeData } from "@/lib/graph/transformer";
@@ -116,10 +117,7 @@ export function MindSpaceCanvas({
   // Guard external sync to prevent destroying React Flow drag & animation loop
   const lastSyncFingerprintRef = React.useRef("");
   React.useEffect(() => {
-    const fingerprint =
-      initialNodes.map((n) => `${n.id}:${n.data?.label}`).join(";") +
-      "||" +
-      initialEdges.map((e) => `${e.id}:${e.source}->${e.target}`).join(";");
+    const fingerprint = getCanvasSyncFingerprint(initialNodes, initialEdges);
 
     if (lastSyncFingerprintRef.current !== fingerprint) {
       lastSyncFingerprintRef.current = fingerprint;

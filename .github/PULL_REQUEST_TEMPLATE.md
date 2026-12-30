@@ -1,7 +1,8 @@
 ## ❄️ Social Winter of Code Season 7 (SWoC 7) Details
 
 - **SWoC 7 Participant?**: [ ] Yes  [ ] No
-- **Associated Issue**: Fixes #<!-- issue number -->
+- **Assigned Issue**: Fixes #<!-- issue number -->
+- **Feature Branch Used?**: [ ] Yes (not opened from fork's `master` / `main`)
 - **Assigned Difficulty Level**:
   - [ ] `documentation`
   - [ ] `level1` (Beginner - UI tweak, bugfix, types)
@@ -28,7 +29,8 @@ PRs without concrete verification proof will be flagged or closed.
 
 - [ ] **Typecheck Passed**: `npx tsc --noEmit` exited cleanly with 0 errors.
 - [ ] **Build Succeeded**: `npm run build` compiled without fatal errors.
-- [ ] **Tests Executed**: Unit/Integration tests added or passing cleanly.
+- [ ] **Tests Executed**: Unit/Integration tests added or passing cleanly (covering the changed behavior).
+- [ ] **Whitespace Clean**: `git diff --check` exited with no errors.
 - [ ] **Manual Browser/API Testing**: Verified feature interactively in localhost.
 
 ### Proof / Screenshots / Logs:

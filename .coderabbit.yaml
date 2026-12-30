@@ -1,0 +1,203 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit configuration for MindSpace (SWoC Season 7)
+# Docs: https://docs.coderabbit.ai/reference/configuration
+
+language: "en-US"
+tone_instructions: >-
+  Be direct, constructive, and educational for SWoC 7 contributors (many use
+  AI tools). Cite exact file paths, root causes, and concrete fixes. Prioritize
+  security, correctness, test relevance, and MindSpace design rules.
+early_access: false
+enable_free_tier: true
+
+reviews:
+  profile: "chill"
+  auto_approvals:
+    enabled: false
+  high_level_summary: true
+  high_level_summary_in_walkthrough: false
+  review_status: true
+  review_details: true
+  commit_status: true
+  fail_commit_status: false
+  collapse_walkthrough: false
+  changed_files_summary: true
+  sequence_diagrams: false
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  poem: false
+  in_progress_fortune: false
+  enable_prompt_for_ai_agents: true
+
+  suggested_labels: true
+  auto_apply_labels: false
+  labeling_instructions:
+    - label: "bug"
+      instructions: "Apply when the PR fixes broken behavior, crashes, or regressions."
+    - label: "enhancement"
+      instructions: "Apply when the PR adds a new feature or improves existing behavior."
+    - label: "documentation"
+      instructions: "Apply when the PR primarily updates Markdown docs, comments, or guides."
+    - label: "frontend"
+      instructions: "Apply when changes touch UI components, App Router pages, canvas, editor, or CSS."
+    - label: "backend"
+      instructions: "Apply when changes touch API routes, storage layers, workers, bots, Prisma, or server.ts."
+    - label: "security"
+      instructions: "Apply when changes touch auth, sessions, CORS, uploads, validation, permissions, or secrets."
+    - label: "level1"
+      instructions: "Small scoped fix, docs tweak, typing improvement, or minor UI update."
+    - label: "level2"
+      instructions: "Intermediate change: new component, API endpoint fix, storage/test suite work."
+    - label: "level3"
+      instructions: "Advanced change: Socket.io, AI/RAG pipelines, BullMQ workers, or architecture changes."
+
+  slop_detection:
+    enabled: true
+    include_all_authors: false
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 5
+    drafts: false
+    base_branches:
+      - "master"
+    ignore_usernames:
+      - "dependabot[bot]"
+      - "renovate[bot]"
+      - "github-actions[bot]"
+
+  path_filters:
+    - "!package-lock.json"
+    - "!tsconfig.tsbuildinfo"
+    - "!*.tsbuildinfo"
+    - "!.data/**"
+    - "!.next/**"
+    - "!node_modules/**"
+    - "!public/**"
+
+  path_instructions:
+    - path: "src/app/api/**"
+      instructions: |
+        - Every private route must call `getSessionFromCookie()` and return `401` when missing.
+        - Admin routes under `/api/admin/**` must verify `session.user.role === 'ADMIN'` and return `403`.
+        - Verify resource ownership (no IDOR) before reading, updating, or deleting records.
+        - Validate all incoming request bodies with Zod `.safeParse()` — never pass raw `req.json()` to Prisma.
+        - Return `{ data: T }` on success or `{ error: string }` on failure without leaking stack traces or Prisma internals.
+        - AI routes must verify `user.aiEnabled` and wrap external AI calls in `try/catch`.
+        - File uploads must enforce MIME allowlists, size limits, storage quota checks, and prevent unsanitized SVG XSS.
+    - path: "src/lib/**"
+      instructions: |
+        - Respect dual-path storage where applicable: PostgreSQL/Prisma AND `.data/*.json` fallback.
+        - Flag any hardcoded secret fallbacks, raw SQL, unused imports, or dead code.
+        - Ensure error paths fail closed for auth/security checks (never return stale JWT payloads on missing users).
+        - Flag `any`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, and packages missing from `package.json`.
+    - path: "src/components/**"
+      instructions: |
+        - Enforce MindSpace Bold Typography design system: sharp `0px` edges (no `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-2xl`; `rounded-full` only for tiny status dots/pills/avatars).
+        - No drop shadows (`shadow-sm` through `shadow-2xl`). Use 1px hairline borders (`border-[#262626]`).
+        - Color tokens: background `#0A0A0A`, cards `#0F0F0F`/`#141414`, borders `#262626`, accent `#FF3D00`.
+        - Check React Rules of Hooks (all hooks at top level), accessibility (labels, keyboard nav, contrast), and avoid unnecessary `useEffect` fetching.
+    - path: "src/__tests__/**"
+      instructions: |
+        - Verify tests ACTUALLY exercise the modified production behavior and bug scenario — not just unrelated helper functions.
+        - Reject pseudo-tests (e.g., `assert.ok(true)`), unused imports (like unused `mock`), and tests that mutate `.data/` without restoring state in `finally`.
+        - Ensure files end with a trailing newline.
+    - path: "prisma/**"
+      instructions: |
+        - Check indexes, cascading deletes, migration safety, and dual-path `.data/*.json` compatibility in `src/lib/*-storage.ts`.
+        - Flag destructive schema drops or missing foreign-key constraints.
+    - path: "server.ts"
+      instructions: |
+        - Verify Socket.io connections and room joins authenticate the caller and check room authorization (user, group, canvas ownership/membership).
+        - Flag permissive CORS wildcards (`origin: '*'`) or unvalidated webhook/bot inputs.
+    - path: ".github/**"
+      instructions: |
+        - Flag `pull_request_target` combined with checking out untrusted PR code.
+        - Ensure GitHub Actions permissions follow least privilege and third-party actions are pinned to full commit SHAs.
+        - Flag untrusted expression interpolation (`${{ github.event.pull_request.* }}`) inside `run:` shell commands.
+
+  pre_merge_checks:
+    override_requested_reviewers_only: true
+    title:
+      mode: "warning"
+      requirements: "Use Conventional Commits format: <type>(<scope>): <short description> (e.g., fix(auth): reject deleted user sessions)."
+    description:
+      mode: "error"
+    issue_assessment:
+      mode: "error"
+    custom_checks:
+      - name: "AI Disclosure & Human Review"
+        mode: "warning"
+        uses_linked_issues: false
+        instructions: >-
+          Verify the PR description discloses whether AI tools were used and
+          includes concrete verification evidence (commands run, test output,
+          or screenshots). Fail if the disclosure or testing evidence is absent.
+      - name: "Regression Tests Match Changed Code"
+        mode: "warning"
+        uses_linked_issues: true
+        instructions: >-
+          When production source files under src/ or server.ts are modified,
+          verify that unit tests in src/__tests__/ exist or were added/updated
+          and actually exercise the changed code path and linked issue bug
+          (not unrelated helpers). Docs-only or config-only PRs pass.
+      - name: "No Hallucinated Packages or Escapes"
+        mode: "error"
+        uses_linked_issues: false
+        instructions: >-
+          Fail if added code imports a dependency not listed in package.json
+          (without explicit lockfile/manifest addition justified in the PR),
+          introduces `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, stub
+          placeholders claiming to be complete, or commits `.env` / secret files.
+      - name: "MindSpace Design System Compliance"
+        mode: "warning"
+        uses_linked_issues: false
+        instructions: >-
+          For changes under src/components/ or src/app/**/*.tsx, verify no new
+          `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-2xl` (except tiny
+          circular dots/avatars with `rounded-full`) or `shadow-sm`..`shadow-2xl`
+          classes are added. Non-UI PRs pass.
+
+  tools:
+    github-checks:
+      enabled: true
+    gitleaks:
+      enabled: true
+    osvScanner:
+      enabled: true
+    actionlint:
+      enabled: true
+    zizmor:
+      enabled: true
+    yamllint:
+      enabled: true
+    prismaLint:
+      enabled: true
+    markdownlint:
+      enabled: true
+
+chat:
+  art: false
+  auto_reply: true
+
+knowledge_base:
+  web_search:
+    enabled: true
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - ".agents/AGENTS.md"
+      - "CLAUDE.md"
+      - ".cursorrules"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+  learnings:
+    scope: "local"
+  issues:
+    scope: "local"
+  pull_requests:
+    scope: "local"

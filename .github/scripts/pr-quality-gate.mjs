@@ -95,6 +95,7 @@ export function evaluatePullRequest({
   body,
   labels,
   changedFiles,
+  activeChangedFiles = changedFiles,
   addedLines,
   totalChangedLines,
   whitespaceErrors,
@@ -149,8 +150,8 @@ export function evaluatePullRequest({
     }
   }
 
-  // 4. Forbidden files check
-  const forbiddenHits = changedFiles.filter(isForbiddenFile);
+  // 4. Forbidden files check (ignore deletions so untracking .tsbuildinfo/.env passes)
+  const forbiddenHits = activeChangedFiles.filter(isForbiddenFile);
   if (forbiddenHits.length > 0) {
     errors.push(`Forbidden files modified or committed: ${forbiddenHits.map((f) => `\`${f}\``).join(", ")}.`);
   } else {
@@ -234,6 +235,11 @@ function main() {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const activeChangedFiles = runGit(["diff", "--name-only", "--diff-filter=ACMRT", `${baseSha}...${headSha}`])
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   const diffText = runGit(["diff", "--unified=0", "--no-color", `${baseSha}...${headSha}`]);
   const addedLines = parseAddedLines(diffText);
 
@@ -261,6 +267,7 @@ function main() {
     body,
     labels,
     changedFiles,
+    activeChangedFiles,
     addedLines,
     totalChangedLines,
     whitespaceErrors,

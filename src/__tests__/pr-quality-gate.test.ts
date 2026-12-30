@@ -15,6 +15,7 @@ interface GateInput {
   body: string;
   labels: string[];
   changedFiles: string[];
+  activeChangedFiles?: string[];
   addedLines: Array<{ file: string; line: number; content: string }>;
   totalChangedLines: number;
   whitespaceErrors: string;
@@ -116,6 +117,19 @@ describe("pr-quality-gate", () => {
     assert.ok(blocked.errors[0].includes("tsconfig.tsbuildinfo"));
     assert.ok(blocked.errors[0].includes("certs/server.pem"));
     assert.deepEqual(allowed.errors, []);
+  });
+
+  test("allows deleting a previously tracked forbidden file", async () => {
+    const evaluatePullRequest = await loadEvaluator();
+    const result = evaluatePullRequest(
+      makeBaseInput({
+        changedFiles: [".gitignore", "tsconfig.tsbuildinfo"],
+        activeChangedFiles: [".gitignore"],
+        addedLines: [],
+      })
+    );
+
+    assert.deepEqual(result.errors, []);
   });
 
   test("blocks TypeScript escape hatches and warns on any, console.log, and design violations", async () => {

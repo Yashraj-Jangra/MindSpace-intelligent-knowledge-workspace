@@ -120,6 +120,12 @@ test("MindSpaceCanvas preserves a drag across equivalent props and applies chang
       onNodesChange([{ id: node.id, type: "position", position: draggedPosition, dragging: true }]);
     });
     assert.deepEqual(renderedNote().position, draggedPosition, "drag updates the controlled node");
+    const localFrame = { ...node, id: "local-frame" };
+    const localEdge = { id: "local-edge", source: "note", target: "local-frame" };
+    await act(() => {
+      flow().onNodesChange?.([{ type: "add", item: localFrame }]);
+      flow().onEdgesChange?.([{ type: "add", item: localEdge }]);
+    });
 
     const equivalent = { ...node, position: { ...node.position }, data: { ...node.data } };
     await render(equivalent);
@@ -128,6 +134,9 @@ test("MindSpaceCanvas preserves a drag across equivalent props and applies chang
     const edited = { ...equivalent, data: { ...equivalent.data, markdown: "Plan B" } };
     await render(edited);
     assert.equal(renderedNote().data.markdown, "Plan B", "incoming Markdown is applied");
+    assert.deepEqual(renderedNote().position, draggedPosition, "Markdown updates preserve the drag");
+    assert.ok(flow().nodes?.some((item) => item.id === localFrame.id));
+    assert.ok(flow().edges?.some((item) => item.id === localEdge.id));
 
     await render({ ...edited, position: externalPosition });
     assert.deepEqual(renderedNote().position, externalPosition, "incoming position is applied");

@@ -116,13 +116,50 @@ export function MindSpaceCanvas({
 
   // Guard external sync to prevent destroying React Flow drag & animation loop
   const lastSyncFingerprintRef = React.useRef("");
+  const previousGraphRef = React.useRef({ nodes: initialNodes, edges: initialEdges });
   React.useEffect(() => {
     const fingerprint = getCanvasSyncFingerprint(initialNodes, initialEdges);
 
     if (lastSyncFingerprintRef.current !== fingerprint) {
       lastSyncFingerprintRef.current = fingerprint;
-      setNodes(enrichedNodes);
-      setEdges(initialEdges);
+      const previous = previousGraphRef.current;
+      previousGraphRef.current = { nodes: initialNodes, edges: initialEdges };
+      setNodes((local) => {
+        const old = new Map(previous.nodes.map((node) => [node.id, node]));
+        const incoming = new Map(enrichedNodes.map((node) => [node.id, node]));
+        const result = local.filter((node) => !old.has(node.id) || incoming.has(node.id)).map((node) => {
+          const before = old.get(node.id);
+          const next = incoming.get(node.id);
+          if (!before || !next) return node;
+          return {
+            ...node,
+            type: before.type !== next.type ? next.type : node.type,
+            position: before.position.x !== next.position.x || before.position.y !== next.position.y ? next.position : node.position,
+            data: {
+              ...node.data,
+              ...Object.fromEntries(Object.entries(next.data).filter(([key, value]) =>
+                key === "onExpandTopic" || key === "onSetReminder" ||
+                !Object.is(before.data[key], value),
+              )),
+              ...(before.data.markdown !== next.data.markdown ? { markdown: next.data.markdown } : {}),
+            },
+          };
+        });
+        for (const node of enrichedNodes) if (!old.has(node.id) && !local.some((item) => item.id === node.id)) result.push(node);
+        return result;
+      });
+      setEdges((local) => {
+        const old = new Map(previous.edges.map((edge) => [edge.id, edge]));
+        const incoming = new Map(initialEdges.map((edge) => [edge.id, edge]));
+        const result = local.filter((edge) => !old.has(edge.id) || incoming.has(edge.id)).map((edge) => {
+          const before = old.get(edge.id);
+          const next = incoming.get(edge.id);
+          if (!before || !next) return edge;
+          return { ...edge, source: before.source !== next.source ? next.source : edge.source, target: before.target !== next.target ? next.target : edge.target };
+        });
+        for (const edge of initialEdges) if (!old.has(edge.id) && !local.some((item) => item.id === edge.id)) result.push(edge);
+        return result;
+      });
     }
   }, [initialNodes, initialEdges, enrichedNodes, setNodes, setEdges]);
 

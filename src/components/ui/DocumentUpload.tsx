@@ -4,12 +4,13 @@ import React, { useState } from 'react';
 import { FileUp, X, Loader2, FileText, CheckCircle } from 'lucide-react';
 
 interface DocumentUploadProps {
+  canvasId: string;
   isOpen: boolean;
   onClose: () => void;
   onUploadSuccess: (data: { canvasId: string; title: string; nodes: any[]; edges: any[] }) => void;
 }
 
-export function DocumentUpload({ isOpen, onClose, onUploadSuccess }: DocumentUploadProps) {
+export function DocumentUpload({ canvasId, isOpen, onClose, onUploadSuccess }: DocumentUploadProps) {
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -29,6 +30,7 @@ export function DocumentUpload({ isOpen, onClose, onUploadSuccess }: DocumentUpl
     try {
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('canvasId', canvasId);
 
       const res = await fetch('/api/parse-document', {
         method: 'POST',

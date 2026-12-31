@@ -8,6 +8,7 @@ import { prisma } from '@/lib/db';
 import { dispatchWebhookEvent } from '@/lib/webhooks/dispatcher';
 import { NodeType } from '@prisma/client';
 import { getSessionFromCookie } from '@/lib/session';
+import { ownsCanvas } from '@/lib/canvas-access';
 
 export async function POST(req: Request) {
   try {
@@ -21,6 +22,10 @@ export async function POST(req: Request) {
     const file = formData.get('file') as File | null;
     const rawText = formData.get('text') as string | null;
     const canvasId = formData.get('canvasId') as string | null;
+
+    if (canvasId && !(await ownsCanvas(userId, canvasId))) {
+      return NextResponse.json({ error: 'Canvas not found' }, { status: 404 });
+    }
 
     let documentContent = rawText || '';
 
@@ -52,8 +57,17 @@ Document Content:
     // 3. Compute Auto-Layout
     const positionedNodes = await calculateElkLayout(rawNodes, rawEdges, 'RIGHT');
 
+    // The open canvas replaces its graph with this result and saves it itself
+    if (canvasId) {
+      return NextResponse.json({
+        canvasId,
+        title: aiGraph.title || file?.name || 'Document Summary Map',
+        nodes: positionedNodes,
+        edges: rawEdges,
+      });
+    }
+
     // 4. Ensure DB User & Canvas
-    let targetCanvasId = canvasId;
     let dbUser = await prisma.user.findUnique({ where: { id: userId } });
 
     if (!dbUser) {
@@ -62,15 +76,13 @@ Document Content:
       });
     }
 
-    if (!targetCanvasId) {
-      const newCanvas = await prisma.canvas.create({
-        data: {
-          userId: dbUser.id,
-          title: aiGraph.title || file?.name || 'Document Summary Map',
-        },
-      });
-      targetCanvasId = newCanvas.id;
-    }
+    const newCanvas = await prisma.canvas.create({
+      data: {
+        userId: dbUser.id,
+        title: aiGraph.title || file?.name || 'Document Summary Map',
+      },
+    });
+    const targetCanvasId = newCanvas.id;
 
     // 5. Persist Nodes and Edges in DB
     await prisma.$transaction(async (tx) => {

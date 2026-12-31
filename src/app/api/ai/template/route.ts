@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { generateObject } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { getSessionFromCookie } from "@/lib/session";
+import { ownsCanvas } from "@/lib/canvas-access";
 import { prisma } from "@/lib/db";
 import { AiGraphResponseSchema, AiGraphResponse } from "@/lib/schemas/graph";
 import {
@@ -387,6 +388,10 @@ export async function POST(req: Request) {
 
     const { templateKey, prompt, canvasId } = await req.json();
 
+    if (canvasId && !(await ownsCanvas(userId, canvasId))) {
+      return NextResponse.json({ error: "Canvas not found" }, { status: 404 });
+    }
+
     let aiGraph: AiGraphResponse;
 
     if (templateKey && BUILTIN_TEMPLATES[templateKey]) {
@@ -432,18 +437,25 @@ User Template Request:
       "RIGHT",
     );
 
-    let targetCanvasId = canvasId;
-
-    if (!targetCanvasId) {
-      const newCanvas = await prisma.canvas.create({
-        data: {
-          userId,
-          title: aiGraph.title || "Template MindSpace",
-          description: `Generated from template: ${aiGraph.title}`,
-        },
+    // The open canvas applies this result and saves it itself
+    if (canvasId) {
+      return NextResponse.json({
+        success: true,
+        canvasId,
+        title: aiGraph.title,
+        nodes: positionedNodes,
+        edges: rawEdges,
       });
-      targetCanvasId = newCanvas.id;
     }
+
+    const newCanvas = await prisma.canvas.create({
+      data: {
+        userId,
+        title: aiGraph.title || "Template MindSpace",
+        description: `Generated from template: ${aiGraph.title}`,
+      },
+    });
+    const targetCanvasId = newCanvas.id;
 
     // Persist to DB if canvas exists
     if (targetCanvasId) {

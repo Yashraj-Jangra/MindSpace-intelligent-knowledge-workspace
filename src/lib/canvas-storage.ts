@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { prisma, isDbDisabled, disableDbCircuitBreaker } from './db';
-import { NodeType, EdgeType } from '@prisma/client';
+import { NodeType, EdgeType, Prisma } from '@prisma/client';
 
 export interface StoredCanvas {
   id: string;
@@ -71,7 +71,7 @@ function deleteLocalCanvas(id: string) {
 function mapDbToReactFlow(dbCanvas: any): StoredCanvas {
   const nodes = (dbCanvas.nodes || []).map((n: any) => ({
     id: n.id,
-    type: 'conceptNode',
+    type: n.content?.rendererType || 'conceptNode',
     position: { x: n.positionX, y: n.positionY },
     width: n.width,
     height: n.height,
@@ -207,7 +207,8 @@ export async function createCanvas(data: {
 
       // Insert any initial nodes / edges if passed
       if (data.nodes && data.nodes.length > 0) {
-        await syncCanvasGraph(id, data.nodes, data.edges || []);
+        const { nodes, edges = [] } = data;
+        await prisma.$transaction((tx) => syncCanvasGraph(tx, id, nodes, edges), { timeout: 20000 });
       }
 
       newCanvas.id = dbCanvas.id;
@@ -247,25 +248,28 @@ export async function updateCanvas(
 
   if (!isDbDisabled()) {
     try {
-      await prisma.canvas.update({
-        where: { id },
-        data: {
-          title: updates.title,
-          description: updates.description,
-          isPublic: updates.isPublic,
-          viewportX: updates.viewportX,
-          viewportY: updates.viewportY,
-          zoom: updates.zoom,
-          layoutEngine: updates.layoutEngine,
-        },
-      });
+      await prisma.$transaction(async (tx) => {
+        // Updating the canvas first locks its row, so saves from two clients run in turn.
+        await tx.canvas.update({
+          where: { id },
+          data: {
+            title: updates.title,
+            description: updates.description,
+            isPublic: updates.isPublic,
+            viewportX: updates.viewportX,
+            viewportY: updates.viewportY,
+            zoom: updates.zoom,
+            layoutEngine: updates.layoutEngine,
+          },
+        });
 
-      // Sync nodes and edges if passed in updates
-      if (updates.nodes !== undefined || updates.edges !== undefined) {
-        const nextNodes = updates.nodes ?? existing.nodes;
-        const nextEdges = updates.edges ?? existing.edges;
-        await syncCanvasGraph(id, nextNodes, nextEdges);
-      }
+        // Sync nodes and edges if passed in updates
+        if (updates.nodes !== undefined || updates.edges !== undefined) {
+          const nextNodes = updates.nodes ?? existing.nodes;
+          const nextEdges = updates.edges ?? existing.edges;
+          await syncCanvasGraph(tx, id, nextNodes, nextEdges);
+        }
+      }, { timeout: 20000 });
     } catch (error) {
       console.warn('[DB Fallback]: Updating canvas in local JSON store.', (error as Error).message);
       disableDbCircuitBreaker();
@@ -288,79 +292,70 @@ export async function removeCanvas(id: string): Promise<boolean> {
   return true;
 }
 
-// Internal helper to transactionally synchronize DB nodes/edges with React Flow state
-async function syncCanvasGraph(canvasId: string, clientNodes: any[], clientEdges: any[]) {
-  // 1. Delete all current edges and nodes belonging to the canvas
-  await prisma.edge.deleteMany({ where: { canvasId } });
-  await prisma.node.deleteMany({ where: { canvasId } });
+const NODE_TYPES = new Set<string>(Object.values(NodeType));
+const EDGE_TYPES = new Set<string>(Object.values(EdgeType));
 
-  // 2. Create the node rows, setting parentId to null initially to avoid ordering key errors
+// Bring the stored nodes and edges in line with the React Flow state. Runs inside the
+// caller's transaction, so a failed save leaves the previous graph in place.
+async function syncCanvasGraph(
+  tx: Prisma.TransactionClient,
+  canvasId: string,
+  clientNodes: any[],
+  clientEdges: any[],
+) {
+  const nodeIds = new Set<string>(clientNodes.map((n) => n.id));
+
+  await tx.edge.deleteMany({ where: { canvasId } });
+  await tx.node.deleteMany({ where: { canvasId, id: { notIn: [...nodeIds] } } });
+  // Update nodes in place: recreating them would drop their reminders and embeddings.
+  const stored = new Set(
+    (await tx.node.findMany({ where: { canvasId }, select: { id: true } })).map((n) => n.id),
+  );
+
+  const created: Prisma.NodeCreateManyInput[] = [];
   for (const n of clientNodes) {
-    const nodeTypeMap: Record<string, NodeType> = {
-      'CONCEPT': NodeType.CONCEPT,
-      'TEXT_NOTE': NodeType.TEXT_NOTE,
-      'WEB_CLIP': NodeType.WEB_CLIP,
-      'DOCUMENT': NodeType.DOCUMENT,
-      'REMINDER_NODE': NodeType.REMINDER_NODE,
+    const fields = {
+      type: NODE_TYPES.has(n.data?.type) ? (n.data.type as NodeType) : NodeType.CONCEPT,
+      label: n.data?.label || '',
+      markdown: n.data?.markdown || '',
+      content: { rendererType: n.type || 'conceptNode' },
+      positionX: n.position?.x ?? 0,
+      positionY: n.position?.y ?? 0,
+      width: n.width ?? null,
+      height: n.height ?? null,
+      color: n.data?.color || '#FF3D00',
+      reminderAt: n.data?.reminderAt ? new Date(n.data.reminderAt) : null,
+      parentId: null, // linked below, once every node exists
     };
-    const mappedType = nodeTypeMap[n.data?.type] || NodeType.CONCEPT;
-
-    await prisma.node.create({
-      data: {
-        id: n.id,
-        canvasId,
-        type: mappedType,
-        label: n.data?.label || '',
-        markdown: n.data?.markdown || '',
-        positionX: n.position?.x ?? 0,
-        positionY: n.position?.y ?? 0,
-        width: n.width ?? 260,
-        height: n.height ?? 120,
-        color: n.data?.color || '#FF3D00',
-        reminderAt: n.data?.reminderAt ? new Date(n.data.reminderAt) : null,
-        parentId: null, // set parent null first
-      },
-    });
+    if (stored.has(n.id)) {
+      await tx.node.update({ where: { id: n.id }, data: fields });
+    } else {
+      created.push({ id: n.id, canvasId, ...fields });
+    }
   }
+  await tx.node.createMany({ data: created });
 
-  // 3. Update parentId for nodes that reference a parent
   for (const n of clientNodes) {
-    if (n.data?.parentId) {
-      try {
-        await prisma.node.update({
-          where: { id: n.id },
-          data: { parentId: n.data.parentId },
-        });
-      } catch (e) {
-        console.warn(`[Node Sync Warn]: Could not bind parentId ${n.data.parentId} to node ${n.id}`);
-      }
+    if (nodeIds.has(n.data?.parentId)) {
+      await tx.node.update({ where: { id: n.id }, data: { parentId: n.data.parentId } });
     }
   }
 
-  // 4. Create the edge rows
-  for (const e of clientEdges) {
-    const edgeTypeMap: Record<string, EdgeType> = {
-      'default': EdgeType.DEFAULT,
-      'smoothstep': EdgeType.SMOOTHSTEP,
-      'straight': EdgeType.STRAIGHT,
-      'bezier': EdgeType.BEZIER,
-    };
-    const mappedEdgeType = edgeTypeMap[e.type] || EdgeType.SMOOTHSTEP;
-
-    try {
-      await prisma.edge.create({
-        data: {
+  await tx.edge.createMany({
+    data: clientEdges
+      .filter((e) => nodeIds.has(e.source) && nodeIds.has(e.target))
+      .map((e) => {
+        const edgeType = String(e.type).toUpperCase();
+        return {
           id: e.id,
           canvasId,
           sourceId: e.source,
           targetId: e.target,
           label: e.label || '',
-          edgeType: mappedEdgeType,
+          edgeType: EDGE_TYPES.has(edgeType) ? (edgeType as EdgeType) : EdgeType.SMOOTHSTEP,
           animated: e.animated || false,
-        },
-      });
-    } catch (err) {
-      console.warn(`[Edge Sync Warn]: Could not insert edge ${e.id} linking ${e.source} -> ${e.target}`);
-    }
-  }
+        };
+      }),
+    skipDuplicates: true,
+  });
 }

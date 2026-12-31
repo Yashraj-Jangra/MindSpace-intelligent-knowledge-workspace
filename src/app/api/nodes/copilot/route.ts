@@ -104,7 +104,14 @@ ${JSON.stringify(canvasNodes, null, 2)}`,
               animated: true,
             },
           });
-          createdEdges.push(newEdge);
+          createdEdges.push({
+            id: newEdge.id,
+            source: newEdge.sourceId,
+            target: newEdge.targetId,
+            label: newEdge.label ?? '',
+            type: 'smoothstep',
+            animated: true,
+          });
         } catch {
           // Ignore duplicate constraint violations
         }

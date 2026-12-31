@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateObject } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { AiGraphResponseSchema } from "@/lib/schemas/graph";
+import { AiGraphResponseSchema, AiGraphResponse } from "@/lib/schemas/graph";
 import {
   transformAiResponseToReactFlow,
   MindSpaceNodeData,
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       );
     }
 
-    let aiGraph: { title: string; nodes: any[]; edges: any[] };
+    let aiGraph: AiGraphResponse;
 
     try {
       if (
@@ -75,44 +75,44 @@ User Input:
         title: prompt.slice(0, 30) || "Visual Graph Map",
         nodes: [
           {
-            id: "root-1",
+            tempId: "root-1",
             label: prompt.length > 35 ? `${prompt.slice(0, 35)}...` : prompt,
-            markdown: prompt,
+            summary: prompt,
             type: "CONCEPT",
-            color: "#FF3D00",
+            colorHint: "#FF3D00",
           },
           {
-            id: "node-2",
+            tempId: "node-2",
             label: "Core Architecture",
-            markdown:
+            summary:
               "High-level system design, data flow, and fundamental components.",
             type: "CONCEPT",
-            color: "#3B82F6",
+            colorHint: "#3B82F6",
             parentId: "root-1",
           },
           {
-            id: "node-3",
+            tempId: "node-3",
             label: "Implementation Tasks",
-            markdown:
+            summary:
               "Actionable steps, technical prerequisites, and dev deliverables.",
-            type: "TASK",
-            color: "#10B981",
+            type: "CONCEPT",
+            colorHint: "#10B981",
             parentId: "root-1",
           },
           {
-            id: "node-4",
+            tempId: "node-4",
             label: "Research & Notes",
-            markdown:
+            summary:
               "Contextual references, API documentation, and key notes.",
-            type: "NOTE",
-            color: "#F59E0B",
+            type: "TEXT_NOTE",
+            colorHint: "#F59E0B",
             parentId: "node-2",
           },
         ],
         edges: [
-          { source: "root-1", target: "node-2", label: "defines" },
-          { source: "root-1", target: "node-3", label: "requires" },
-          { source: "node-2", target: "node-4", label: "references" },
+          { sourceTempId: "root-1", targetTempId: "node-2", label: "defines", relation: "defines" },
+          { sourceTempId: "root-1", targetTempId: "node-3", label: "requires", relation: "requires" },
+          { sourceTempId: "node-2", targetTempId: "node-4", label: "references", relation: "references" },
         ],
       };
     }

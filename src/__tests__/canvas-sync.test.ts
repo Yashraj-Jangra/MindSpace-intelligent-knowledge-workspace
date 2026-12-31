@@ -96,9 +96,10 @@ test("MindSpaceCanvas preserves a drag across equivalent props and applies chang
     assert.ok(note);
     return note;
   }
-  async function render(incomingNode: Node<MindSpaceNodeData>, incomingEdge = { ...edge }) {
+  async function render(incomingNode: Node<MindSpaceNodeData>, incomingEdge = { ...edge }, graphRevision = 0) {
     await act(() => {
       root.render(createElement(Canvas, {
+        graphRevision,
         initialNodes: [incomingNode],
         initialEdges: [incomingEdge],
         onExpandNode: () => undefined,
@@ -140,6 +141,15 @@ test("MindSpaceCanvas preserves a drag across equivalent props and applies chang
 
     await render({ ...edited, position: externalPosition });
     assert.deepEqual(renderedNote().position, externalPosition, "incoming position is applied");
+
+    const replacement = { ...node, id: "new-note" };
+    const newEdge = { ...edge, source: replacement.id };
+    await render(replacement, newEdge);
+    assert.ok(!flow().edges?.some((item) => item.id === localEdge.id));
+    assert.ok(flow().nodes?.some((item) => item.id === localFrame.id));
+    await render(replacement, newEdge, 1);
+    assert.deepEqual(flow().nodes?.map((item) => item.id), ["new-note"]);
+    assert.deepEqual(flow().edges, [newEdge]);
   } finally {
     await act(() => root.unmount());
   }

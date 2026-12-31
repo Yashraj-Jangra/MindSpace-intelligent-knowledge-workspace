@@ -40,6 +40,7 @@ import { useStylusHardware } from "@/hooks/useStylusHardware";
 import { recognizeInkToText } from "@/lib/stylus/ink-to-text";
 
 interface MindSpaceCanvasProps {
+  graphRevision?: number;
   initialNodes?: Node<MindSpaceNodeData>[];
   initialEdges?: Edge[];
   onExpandNode?: (nodeId: string, label: string, markdown: string) => void;
@@ -52,6 +53,7 @@ const STATIC_NODE_TYPES = {
 };
 
 export function MindSpaceCanvas({
+  graphRevision = 0,
   initialNodes = [],
   initialEdges = [],
   onExpandNode,
@@ -116,14 +118,23 @@ export function MindSpaceCanvas({
 
   // Guard external sync to prevent destroying React Flow drag & animation loop
   const lastSyncFingerprintRef = React.useRef("");
-  const previousGraphRef = React.useRef({ nodes: initialNodes, edges: initialEdges });
+  const previousGraphRef = React.useRef({ nodes: initialNodes, edges: initialEdges, graphRevision });
   React.useEffect(() => {
     const fingerprint = getCanvasSyncFingerprint(initialNodes, initialEdges);
 
-    if (lastSyncFingerprintRef.current !== fingerprint) {
+    const replaced = previousGraphRef.current.graphRevision !== graphRevision;
+    if (replaced || lastSyncFingerprintRef.current !== fingerprint) {
       lastSyncFingerprintRef.current = fingerprint;
       const previous = previousGraphRef.current;
-      previousGraphRef.current = { nodes: initialNodes, edges: initialEdges };
+      previousGraphRef.current = { nodes: initialNodes, edges: initialEdges, graphRevision };
+      // Generation and document uploads replace the entire graph, even with identical IDs.
+      if (replaced) {
+        setNodes(enrichedNodes);
+        setEdges(initialEdges);
+        return;
+      }
+      const removed = new Set(previous.nodes.map((node) => node.id));
+      for (const node of initialNodes) removed.delete(node.id);
       setNodes((local) => {
         const old = new Map(previous.nodes.map((node) => [node.id, node]));
         const incoming = new Map(enrichedNodes.map((node) => [node.id, node]));
@@ -158,10 +169,10 @@ export function MindSpaceCanvas({
           return { ...edge, source: before.source !== next.source ? next.source : edge.source, target: before.target !== next.target ? next.target : edge.target };
         });
         for (const edge of initialEdges) if (!old.has(edge.id) && !local.some((item) => item.id === edge.id)) result.push(edge);
-        return result;
+        return result.filter((edge) => !removed.has(edge.source) && !removed.has(edge.target));
       });
     }
-  }, [initialNodes, initialEdges, enrichedNodes, setNodes, setEdges]);
+  }, [graphRevision, initialNodes, initialEdges, enrichedNodes, setNodes, setEdges]);
 
   const onConnect = useCallback(
     (params: Connection) =>

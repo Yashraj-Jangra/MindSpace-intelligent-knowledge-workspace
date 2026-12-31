@@ -41,6 +41,7 @@ export default function CanvasWorkspace({
   const { user, isLoading, logout } = useAuth();
   const router = useRouter();
 
+  const [graphRevision, setGraphRevision] = useState(0);
   const [nodes, setNodes] = useState<ReactFlowNode<MindSpaceNodeData>[]>([]);
   const [edges, setEdges] = useState<ReactFlowEdge[]>([]);
   const [title, setTitle] = useState("Loading canvas...");
@@ -260,6 +261,16 @@ export default function CanvasWorkspace({
     }
   }, [user, isLoading, router]);
 
+  const initialNodesWithCopilot = useMemo(() => {
+    return nodes.map((n) => ({
+      ...n,
+      data: {
+        ...n.data,
+        onCopilotAction: handleCopilotAction,
+      },
+    }));
+  }, [nodes, handleCopilotAction]);
+
   // --- EARLY RETURNS ---
   if (isLoading || isLoadingCanvas) {
     return (
@@ -289,8 +300,11 @@ export default function CanvasWorkspace({
       if (!res.ok) throw new Error("Failed to generate graph");
 
       const data = await res.json();
-      if (data.nodes) setNodes(data.nodes);
-      if (data.edges) setEdges(data.edges);
+      if (data.nodes) {
+        setNodes(data.nodes);
+        setEdges(data.edges ?? []);
+        setGraphRevision((revision) => revision + 1);
+      }
       if (data.title) setTitle(data.title);
     } catch (err) {
       console.error("Error generating graph:", err);
@@ -307,8 +321,11 @@ export default function CanvasWorkspace({
     nodes: any[];
     edges: any[];
   }) => {
-    if (data.nodes) setNodes(data.nodes);
-    if (data.edges) setEdges(data.edges);
+    if (data.nodes) {
+      setNodes(data.nodes);
+      setEdges(data.edges ?? []);
+      setGraphRevision((revision) => revision + 1);
+    }
     if (data.title) setTitle(data.title);
   };
 
@@ -355,16 +372,6 @@ export default function CanvasWorkspace({
     }
   };
 
-  const initialNodesWithCopilot = useMemo(() => {
-    return nodes.map((n) => ({
-      ...n,
-      data: {
-        ...n.data,
-        onCopilotAction: handleCopilotAction,
-      },
-    }));
-  }, [nodes, handleCopilotAction]);
-
   return (
     <main className="w-screen h-screen relative flex flex-col bg-[#0A0A0A] overflow-hidden">
       <AppHeader
@@ -387,6 +394,7 @@ export default function CanvasWorkspace({
       {/* Main Canvas Area */}
       <div className="flex-1 w-full h-full relative">
         <MindSpaceCanvas
+          graphRevision={graphRevision}
           initialNodes={initialNodesWithCopilot}
           initialEdges={edges}
           onExpandNode={handleExpandNode}

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyNodeChanges, type Edge, type Node } from "@xyflow/react";
+import { act, createElement, useLayoutEffect } from "react";
+import { createRoot } from "react-dom/client";
+import type { Edge, Node, ReactFlowProps } from "@xyflow/react";
 import { getCanvasSyncFingerprint } from "../components/canvas/canvas-sync";
 import type { MindSpaceNodeData } from "../lib/graph/transformer";
 
@@ -31,24 +33,105 @@ test("detects external graph changes even when node IDs and labels stay the same
   assert.notEqual(getCanvasSyncFingerprint([], []), initial);
 });
 
-test("a local drag and equivalent incoming props do not change the external sync fingerprint", () => {
-  const draggedPosition = { x: 100, y: 160 };
-  const [dragged] = applyNodeChanges(
-    [{ id: node.id, type: "position", position: draggedPosition, dragging: true }],
-    [node],
-  );
-  const parentRerender = {
-    ...node,
-    position: { ...node.position },
-    data: { ...node.data, onCopilotAction: () => undefined },
-  };
+type CanvasFlowProps = ReactFlowProps<Node<MindSpaceNodeData>>;
 
-  assert.deepEqual(dragged.position, draggedPosition);
-  assert.equal(dragged.dragging, true);
-  assert.deepEqual(node.position, { x: 20, y: 40 });
-  assert.equal(getCanvasSyncFingerprint([parentRerender], [{ ...edge }]), initial);
-  assert.notEqual(
-    getCanvasSyncFingerprint([{ ...parentRerender, position: draggedPosition }], [edge]),
-    initial,
-  );
+// ReactDOM only mounts the canvas's host div in this test. The flow renderer
+// and stylus overlays would otherwise require browser layout and canvas APIs.
+function createTestContainer() {
+  class HostDiv extends EventTarget {
+    nodeType = 1;
+    tagName = "DIV";
+    namespaceURI = "http://www.w3.org/1999/xhtml";
+    ownerDocument = document;
+    appendChild() {}
+    removeChild() {}
+    setAttribute() {}
+  }
+  const window = Object.assign(new EventTarget(), { HTMLIFrameElement: class {} });
+  const document = Object.assign(new EventTarget(), { createElement: () => new HostDiv() });
+  return { window, document, container: new HostDiv() };
+}
+
+test("MindSpaceCanvas preserves a drag across equivalent props and applies changed props", async (t) => {
+  let committedFlow: CanvasFlowProps | undefined;
+  function FlowOutput(props: CanvasFlowProps) {
+    useLayoutEffect(() => { committedFlow = props; });
+    return null;
+  }
+
+  // Keep the actual React Flow state hooks and record what the canvas passes
+  // to its browser-only renderer after each commit.
+  function replaceRenderer(path: string, renderer: object) {
+    const resolved = require.resolve(path);
+    const original: unknown = require(resolved);
+    const module = require.cache[resolved];
+    assert.ok(module);
+    assert.ok(original && typeof original === "object");
+    module.exports = { ...original, ...renderer };
+    t.after(() => { module.exports = original; });
+  }
+  replaceRenderer("@xyflow/react", { ReactFlow: FlowOutput });
+  replaceRenderer("../components/editor/stylus/NativeStylusCanvas", { NativeStylusCanvas: () => null });
+  replaceRenderer("../components/editor/stylus/StylusDock", { StylusDock: () => null });
+
+  const { MindSpaceCanvas: Canvas } =
+    require("../components/canvas/MindSpaceCanvas") as typeof import("../components/canvas/MindSpaceCanvas");
+  const { window, document, container } = createTestContainer();
+  for (const [name, value] of Object.entries({ window, document, IS_REACT_ACT_ENVIRONMENT: true })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+
+  const root = createRoot(container as unknown as HTMLElement);
+  function flow() {
+    assert.ok(committedFlow);
+    return committedFlow;
+  }
+  function renderedNote() {
+    const note = flow().nodes?.[0];
+    assert.ok(note);
+    return note;
+  }
+  async function render(incomingNode: Node<MindSpaceNodeData>, incomingEdge = { ...edge }) {
+    await act(() => {
+      root.render(createElement(Canvas, {
+        initialNodes: [incomingNode],
+        initialEdges: [incomingEdge],
+        onExpandNode: () => undefined,
+        onSetReminder: () => undefined,
+      }));
+    });
+  }
+
+  const draggedPosition = { x: 100, y: 160 };
+  const externalPosition = { x: 180, y: 130 };
+
+  try {
+    await render(node);
+    assert.deepEqual(renderedNote().position, node.position);
+
+    const { onNodesChange } = flow();
+    assert.ok(onNodesChange);
+    await act(() => {
+      onNodesChange([{ id: node.id, type: "position", position: draggedPosition, dragging: true }]);
+    });
+    assert.deepEqual(renderedNote().position, draggedPosition, "drag updates the controlled node");
+
+    const equivalent = { ...node, position: { ...node.position }, data: { ...node.data } };
+    await render(equivalent);
+    assert.deepEqual(renderedNote().position, draggedPosition, "equivalent props preserve the drag");
+
+    const edited = { ...equivalent, data: { ...equivalent.data, markdown: "Plan B" } };
+    await render(edited);
+    assert.equal(renderedNote().data.markdown, "Plan B", "incoming Markdown is applied");
+
+    await render({ ...edited, position: externalPosition });
+    assert.deepEqual(renderedNote().position, externalPosition, "incoming position is applied");
+  } finally {
+    await act(() => root.unmount());
+  }
 });

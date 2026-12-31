@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
-import { NodeProps, NodeResizer } from "@xyflow/react";
+import { NodeProps, NodeResizer, useReactFlow } from "@xyflow/react";
 import { Layout } from "lucide-react";
 
 export interface FrameNodeData {
@@ -10,11 +10,16 @@ export interface FrameNodeData {
   description?: string;
 }
 
-export const FrameNode = memo(({ data, selected }: NodeProps) => {
+export const FrameNode = memo(({ id, data, selected }: NodeProps) => {
   // SAFETY: Node data passed from React Flow runtime conforms to FrameNodeData shape
   const frameData = (data || {}) as unknown as FrameNodeData;
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [title, setTitle] = useState(frameData.label || "Section Frame");
+  const { updateNodeData } = useReactFlow();
+  const finishRename = () => {
+    setIsEditingTitle(false);
+    updateNodeData(id, { label: title.trim() || "Section Frame" });
+  };
   const accentColor = frameData.color || "#FF3D00";
 
   return (
@@ -48,16 +53,19 @@ export const FrameNode = memo(({ data, selected }: NodeProps) => {
             value={title}
             autoFocus
             onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => setIsEditingTitle(false)}
-            onKeyDown={(e) => e.key === "Enter" && setIsEditingTitle(false)}
+            onBlur={finishRename}
+            onKeyDown={(e) => e.key === "Enter" && finishRename()}
             className="bg-transparent text-[#0A0A0A] font-bold outline-none border-b border-[#0A0A0A] px-0.5 text-xs font-mono"
           />
         ) : (
           <span
-            onDoubleClick={() => setIsEditingTitle(true)}
+            onDoubleClick={() => {
+              setTitle(frameData.label || "Section Frame");
+              setIsEditingTitle(true);
+            }}
             title="Double click to rename"
           >
-            {title}
+            {frameData.label || "Section Frame"}
           </span>
         )}
       </div>

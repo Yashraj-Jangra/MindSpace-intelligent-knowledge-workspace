@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import type { Edge, Node, ReactFlowProps } from "@xyflow/react";
 import { getCanvasSyncFingerprint } from "../components/canvas/canvas-sync";
 import type { MindSpaceNodeData } from "../lib/graph/transformer";
+import type { CanvasPatch } from "../lib/graph/patch";
 
 const node: Node<MindSpaceNodeData> = {
   id: "note",
@@ -86,6 +87,7 @@ test("MindSpaceCanvas preserves a drag across equivalent props and applies chang
     });
   }
 
+  let onGraphChange: ((patch: CanvasPatch) => void) | undefined;
   const root = createRoot(container as unknown as HTMLElement);
   function flow() {
     assert.ok(committedFlow);
@@ -102,6 +104,7 @@ test("MindSpaceCanvas preserves a drag across equivalent props and applies chang
         graphRevision,
         initialNodes: [incomingNode],
         initialEdges: [incomingEdge],
+        onGraphChange,
         onExpandNode: () => undefined,
         onSetReminder: () => undefined,
       }));
@@ -150,6 +153,24 @@ test("MindSpaceCanvas preserves a drag across equivalent props and applies chang
     await render(replacement, newEdge, 1);
     assert.deepEqual(flow().nodes?.map((item) => item.id), ["new-note"]);
     assert.deepEqual(flow().edges, [newEdge]);
+
+    // With a page listening, an edit is reported once, after the drag ends.
+    const reported: CanvasPatch[] = [];
+    onGraphChange = (patch) => reported.push(patch);
+    await render(replacement, newEdge, 1);
+    assert.equal(reported.length, 0, "incoming graphs are not reported as edits");
+    const move = (dragging: boolean) => act(() => {
+      flow().onNodesChange?.([{ id: "new-note", type: "position", position: draggedPosition, dragging }]);
+    });
+    await move(true);
+    assert.equal(reported.length, 0, "nothing is reported during the drag");
+    await move(false);
+    assert.deepEqual(reported.map((patch) => patch.changedNodes), [[{ id: "new-note", position: draggedPosition }]]);
+    await render({ ...replacement, position: draggedPosition }, newEdge, 1);
+    assert.equal(reported.length, 1, "the page passing the edit back does not report it again");
+    await render({ ...replacement, position: externalPosition }, newEdge, 1);
+    assert.deepEqual(renderedNote().position, externalPosition);
+    assert.equal(reported.length, 1, "another client's edit is not reported as local");
   } finally {
     await act(() => root.unmount());
   }

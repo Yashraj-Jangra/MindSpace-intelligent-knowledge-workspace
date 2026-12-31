@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Node as ReactFlowNode, Edge as ReactFlowEdge } from "@xyflow/react";
 import Link from "next/link";
 import { MindSpaceCanvas } from "@/components/canvas/MindSpaceCanvas";
 import { PromptInput } from "@/components/ui/PromptInput";
@@ -28,7 +27,7 @@ import {
   ArrowLeft,
   ListTodo,
 } from "lucide-react";
-import { MindSpaceNodeData } from "@/lib/graph/transformer";
+import { useCanvasDocument } from "@/hooks/useCanvasDocument";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 
@@ -42,14 +41,11 @@ export default function CanvasWorkspace({
   const router = useRouter();
 
   const [graphRevision, setGraphRevision] = useState(0);
-  const [nodes, setNodes] = useState<ReactFlowNode<MindSpaceNodeData>[]>([]);
-  const [edges, setEdges] = useState<ReactFlowEdge[]>([]);
-  const [title, setTitle] = useState("Loading canvas...");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isLoadingCanvas, setIsLoadingCanvas] = useState(true);
-  const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error">(
-    "saved",
-  );
+  const {
+    title, setTitle, nodes, setNodes, edges, setEdges,
+    isLoadingCanvas, applyPatch,
+  } = useCanvasDocument(id);
 
   // Modals & Panels
   const [isOutlineOpen, setIsOutlineOpen] = useState(false);
@@ -59,84 +55,6 @@ export default function CanvasWorkspace({
     label: string;
   } | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-
-  // Hook: Load canvas from API on mount
-  useEffect(() => {
-    const loadCanvas = async () => {
-      try {
-        setIsLoadingCanvas(true);
-        const res = await fetch(`/api/canvas/${id}`);
-        if (!res.ok) throw new Error("Failed to load canvas");
-        const data = await res.json();
-        if (data.canvas) {
-          setTitle(data.canvas.title);
-          setNodes(data.canvas.nodes || []);
-          setEdges(data.canvas.edges || []);
-        }
-      } catch (err) {
-        console.error("Error loading canvas:", err);
-        setTitle("Error Loading Canvas");
-      } finally {
-        setIsLoadingCanvas(false);
-      }
-    };
-
-    loadCanvas();
-  }, [id]);
-
-  // Hook: Auto-save canvas to API when graph changes
-  useEffect(() => {
-    if (isLoadingCanvas || title === "Loading canvas...") return;
-
-    setSaveStatus("saving");
-    const saveTimeout = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/canvas/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title,
-            nodes: nodes.map(
-              ({ id: nid, type, position, width, height, data }) => ({
-                id: nid,
-                type,
-                position,
-                width,
-                height,
-                data: {
-                  label: data.label,
-                  markdown: data.markdown,
-                  type: data.type,
-                  color: data.color,
-                  reminderAt: data.reminderAt,
-                  parentId: data.parentId,
-                },
-              }),
-            ),
-            edges: edges.map((e) => ({
-              id: e.id,
-              source: e.source,
-              target: e.target,
-              label: e.label,
-              animated: e.animated,
-              type: e.type,
-            })),
-          }),
-        });
-
-        if (res.ok) {
-          setSaveStatus("saved");
-        } else {
-          setSaveStatus("error");
-        }
-      } catch (err) {
-        console.error("Failed to auto-save canvas:", err);
-        setSaveStatus("error");
-      }
-    }, 2000);
-
-    return () => clearTimeout(saveTimeout);
-  }, [nodes, edges, title, id, isLoadingCanvas]);
 
   // Hook: AI Copilot Node Topic Expansion
   const handleExpandNode = useCallback(
@@ -159,7 +77,7 @@ export default function CanvasWorkspace({
         console.error("Failed to expand node topic:", err);
       }
     },
-    [id],
+    [id, setNodes, setEdges],
   );
 
   // Hook: AI Copilot Toolbar Actions (Summarize, Rewrite, Auto-Link)
@@ -213,7 +131,7 @@ export default function CanvasWorkspace({
         console.error("Copilot error:", err);
       }
     },
-    [id],
+    [id, setNodes, setEdges],
   );
 
   // Hook: Bi-Directional Outline Live Text Edit
@@ -397,6 +315,8 @@ export default function CanvasWorkspace({
           graphRevision={graphRevision}
           initialNodes={initialNodesWithCopilot}
           initialEdges={edges}
+          canvasId={id}
+          onGraphChange={applyPatch}
           onExpandNode={handleExpandNode}
           onSetReminder={handleOpenReminderModal}
         />
@@ -412,6 +332,7 @@ export default function CanvasWorkspace({
 
       {/* Document Upload Modal */}
       <DocumentUpload
+        canvasId={id}
         isOpen={isDocUploadOpen}
         onClose={() => setIsDocUploadOpen(false)}
         onUploadSuccess={handleDocumentSuccess}

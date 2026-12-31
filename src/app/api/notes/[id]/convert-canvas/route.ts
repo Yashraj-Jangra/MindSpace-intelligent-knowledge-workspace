@@ -6,13 +6,27 @@ import { AiGraphResponseSchema } from '@/lib/schemas/graph';
 import { transformAiResponseToReactFlow } from '@/lib/graph/transformer';
 import { calculateElkLayout } from '@/lib/graph/layout';
 import { prisma } from '@/lib/db';
+import { getSessionFromCookie } from '@/lib/session';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const session = await getSessionFromCookie();
+
+    if (!session) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
     const note = await getNoteById(id);
-    if (!note) {
-      return NextResponse.json({ error: 'Note not found' }, { status: 404 });
+
+    if (!note || note.userId !== session.id) {
+      return NextResponse.json(
+        { error: 'Note not found' },
+        { status: 404 }
+      );
     }
 
     // Generate Mind Map from Note Title & Content

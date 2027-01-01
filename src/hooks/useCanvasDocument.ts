@@ -57,11 +57,12 @@ export function useCanvasDocument(id: string) {
   }, []);
 
   const applyRemotePatch = useCallback(
-    (patch: CanvasPatch) => {
+    (patch: CanvasPatch, isStored = false) => {
       if (!saved.current || !shared.current) return;
-      // The sender saves its own change. With unsaved work here, keep the change
-      // pending too, so our next full save cannot leave the sender's edit out.
-      if (!isSaving.current && !diffCanvas(saved.current, latest.current)) {
+      // A live edit may never be stored: the sender's save can still fail. It stays
+      // pending here until our own save confirms it. With unsaved work, keep even a
+      // stored change pending, so our next full save cannot leave it out.
+      if (isStored && !isSaving.current && !diffCanvas(saved.current, latest.current)) {
         saved.current = patchCanvas(saved.current, patch);
       }
       shared.current = patchCanvas(shared.current, patch);
@@ -170,10 +171,10 @@ export function useCanvasDocument(id: string) {
         const base = saved.current;
         const stored = await fetchCanvas(id);
         const patch = isCurrent && base ? diffCanvas(base, stored) : null;
-        if (patch) applyRemotePatch(patch);
+        if (patch) applyRemotePatch(patch, true);
       } finally {
         if (isCurrent) {
-          queued?.forEach(applyRemotePatch);
+          queued?.forEach((live) => applyRemotePatch(live));
           queued = null;
           isCatchingUp.current = false;
           setSaveAttempt((attempt) => attempt + 1);

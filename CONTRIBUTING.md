@@ -49,10 +49,17 @@ MindSpace embraces modern AI-assisted engineering (Cursor, Claude, Copilot, Chat
 ## 🚀 Local Development Setup
 
 ### Prerequisites
-- **Node.js**: v18.18.0 or v20.x (recommended)
+- **Node.js**: v20.9.0 or later (required by Next.js 16; LTS recommended)
 - **npm**: v9.x or later
 - **Git** installed and configured
 - **Docker & Docker Compose** (Optional: only needed if testing full PostgreSQL, MinIO, and Redis services; local JSON storage fallback is built-in!)
+
+Verify your versions before installing dependencies:
+
+```bash
+node -v  # v20.9.0 or newer
+npm -v
+```
 
 ### Step-by-Step Setup
 

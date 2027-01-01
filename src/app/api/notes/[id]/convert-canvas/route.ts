@@ -7,6 +7,7 @@ import { transformAiResponseToReactFlow } from '@/lib/graph/transformer';
 import { calculateElkLayout } from '@/lib/graph/layout';
 import { prisma } from '@/lib/db';
 import { getSessionFromCookie } from '@/lib/session';
+import { getOwnedNote } from '@/lib/note-access';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {

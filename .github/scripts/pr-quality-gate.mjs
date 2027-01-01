@@ -109,7 +109,7 @@ export function evaluatePullRequest({
   // 1. Branch naming check
   if (!headRef || headRef === "master" || headRef === "main") {
     errors.push(
-      `Branch \`${headRef || "(unknown)"}\` is not allowed. Open PRs from a dedicated branch (e.g., \`fix/short-description\` or \`swoc/level1-task\`), never from your fork's \`master\` or \`main\`.`
+      `Branch \`${headRef || "(unknown)"}\` is not allowed. Open PRs from a dedicated branch (e.g., \`fix/short-description\` or \`swoc/easy-task\`), never from your fork's \`master\` or \`main\`.`
     );
   } else if (!ALLOWED_BRANCH_PATTERN.test(headRef)) {
     errors.push(

@@ -7,9 +7,9 @@
 repo: "Yashraj-Jangra/MindSpace-intelligent-knowledge-workspace"
 
 difficulty_labels:
-  beginner: "level1"
-  intermediate: "level2"
-  advanced: "level3"
+  beginner: "Easy"
+  intermediate: "Medium"
+  advanced: "Hard"
 
 teams:
   mentors: "mentors"
@@ -103,7 +103,7 @@ workflows:
       - pinned
       - security
       - in-progress
-      - swoc-7
+      - SWoC27
     # Automatically unassign inactive contributors after 3 days (72 hours)
     auto_unassign_inactive_days: 3
     label_escalation_rules:

@@ -46,12 +46,7 @@ reviews:
       instructions: "Apply when changes touch API routes, storage layers, workers, bots, Prisma, or server.ts."
     - label: "security"
       instructions: "Apply when changes touch auth, sessions, CORS, uploads, validation, permissions, or secrets."
-    - label: "level1"
-      instructions: "Small scoped fix, docs tweak, typing improvement, or minor UI update."
-    - label: "level2"
-      instructions: "Intermediate change: new component, API endpoint fix, storage/test suite work."
-    - label: "level3"
-      instructions: "Advanced change: Socket.io, AI/RAG pipelines, BullMQ workers, or architecture changes."
+    # Maintainers assign SWoC27 and exactly one scoring difficulty after checking scope.
 
   slop_detection:
     enabled: true

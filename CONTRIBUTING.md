@@ -11,9 +11,7 @@ MindSpace participates in SWoC 7 with a structured, fair, and transparent issue 
 
 ### Choosing an issue and checking your score
 
-Use `swoc-7` to find programme issues. `documentation` describes the type of work. `level1` (small fixes), `level2` (features or tests) and `level3` (complex changes) help you estimate the scope. These labels do not award points.
-
-MindSpace is listed under [Community Projects](https://www.swoc.in/projects). The programme scores **merged pull requests**, not issues. After an eligible PR merges, a maintainer adds `SWoC27` and **exactly one** label based on the work delivered:
+Use `SWoC27` to find programme issues. MindSpace is listed under [Community Projects](https://www.swoc.in/projects). Maintainers apply `SWoC27` and **exactly one** difficulty to both issues and PRs. The labels must appear on the PR itself to score; issue labels are for tracking only. Eligible merged PRs earn:
 
 - `Easy` — 20 points
 - `Medium` — 30 points
@@ -111,9 +109,9 @@ git pull origin master
 git checkout -b <type>/<short-description>
 ```
 Examples:
-- `swoc/level1-fix-canvas-zoom`
-- `swoc/level2-pomodoro-sound-toggle`
-- `swoc/level3-rag-reranking-pipeline`
+- `swoc/easy-fix-canvas-zoom`
+- `swoc/medium-pomodoro-sound-toggle`
+- `swoc/hard-rag-reranking-pipeline`
 - `docs/setup-troubleshooting-guide`
 
 ### 2. Conventional Commit Messages

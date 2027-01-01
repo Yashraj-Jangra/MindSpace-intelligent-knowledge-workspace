@@ -3,11 +3,10 @@
 - **SWoC 7 Participant?**: [ ] Yes  [ ] No
 - **Assigned Issue**: Fixes #<!-- issue number -->
 - **Feature Branch Used?**: [ ] Yes (not opened from fork's `master` / `main`)
-- **Assigned issue label** (for planning only, not SWoC scoring):
-  - [ ] `documentation`
-  - [ ] `level1` (Beginner - UI tweak, bugfix, types)
-  - [ ] `level2` (Intermediate - new component, API route, feature extension)
-  - [ ] `level3` (Advanced - architectural, AI pipeline, real-time, performance)
+- **Difficulty** (choose one for SWoC work; maintainers confirm the labels on the PR):
+  - [ ] `Easy` — UI tweak, small bug fix, or types
+  - [ ] `Medium` — new component, API route, or feature extension
+  - [ ] `Hard` — architecture, AI pipeline, real-time sync, or performance
 
 ---
 

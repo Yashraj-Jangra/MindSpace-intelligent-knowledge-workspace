@@ -12,6 +12,8 @@ import { PrismaClient } from "@prisma/client";
 import { Bot as TelegramBot } from "grammy";
 
 import { getSystemSetting } from "./src/lib/settings";
+import { getUserIdFromCookieHeader, ownsCanvas } from "./src/lib/canvas-access";
+import { CanvasPatchSchema } from "./src/lib/graph/patch";
 
 const prisma = new PrismaClient();
 
@@ -707,6 +709,8 @@ app
       });
 
       socket.on("join-room", (roomName) => {
+        // Canvas rooms carry canvas content, so they need canvas:join below.
+        if (String(roomName).startsWith("canvas:")) return;
         socket.join(roomName);
       });
 
@@ -714,9 +718,39 @@ app
         socket.leave(roomName);
       });
 
+      const isInCanvas = (canvasId: unknown) =>
+        typeof canvasId === "string" && socket.rooms.has(`canvas:${canvasId}`);
+
+      socket.on("canvas:join", async (canvasId: unknown, respond: unknown) => {
+        const reply = (ok: boolean) => {
+          if (typeof respond === "function") respond({ ok });
+        };
+        try {
+          const userId = getUserIdFromCookieHeader(socket.handshake.headers.cookie);
+          if (!userId || typeof canvasId !== "string" || !(await ownsCanvas(userId, canvasId))) {
+            return reply(false);
+          }
+          await socket.join(`canvas:${canvasId}`);
+          socket.to(`canvas:${canvasId}`).emit("canvas:peer-joined", { canvasId });
+          reply(true);
+        } catch (err) {
+          console.error("[Socket.io] Failed to join canvas:", err);
+          reply(false);
+        }
+      });
+
+      socket.on("canvas:patch", (data) => {
+        const patch = CanvasPatchSchema.safeParse(data?.patch);
+        if (!isInCanvas(data?.canvasId) || !patch.success) return;
+        socket.to(`canvas:${data.canvasId}`).emit("canvas:patch", {
+          canvasId: data.canvasId,
+          patch: patch.data,
+        });
+      });
+
       // Canvas Co-Presence Multiplayer Events
       socket.on("cursor:move", (data) => {
-        if (data?.canvasId) {
+        if (isInCanvas(data?.canvasId)) {
           socket.to(`canvas:${data.canvasId}`).emit("cursor:move", {
             socketId: socket.id,
             user: data.user,
@@ -727,19 +761,19 @@ app
       });
 
       socket.on("node:moved", (data) => {
-        if (data?.canvasId) {
+        if (isInCanvas(data?.canvasId)) {
           socket.to(`canvas:${data.canvasId}`).emit("node:moved", data);
         }
       });
 
       socket.on("node:updated", (data) => {
-        if (data?.canvasId) {
+        if (isInCanvas(data?.canvasId)) {
           socket.to(`canvas:${data.canvasId}`).emit("node:updated", data);
         }
       });
 
       socket.on("node:lock", (data) => {
-        if (data?.canvasId && data?.nodeId) {
+        if (isInCanvas(data?.canvasId) && data?.nodeId) {
           socket.to(`canvas:${data.canvasId}`).emit("node:lock", {
             nodeId: data.nodeId,
             user: data.user,
@@ -749,7 +783,7 @@ app
       });
 
       socket.on("node:unlock", (data) => {
-        if (data?.canvasId && data?.nodeId) {
+        if (isInCanvas(data?.canvasId) && data?.nodeId) {
           socket.to(`canvas:${data.canvasId}`).emit("node:unlock", {
             nodeId: data.nodeId,
             userId: data.user?.id,

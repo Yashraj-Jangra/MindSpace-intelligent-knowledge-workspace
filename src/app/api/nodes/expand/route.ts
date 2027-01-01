@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { generateObject } from 'ai';
 import { openai } from '@ai-sdk/openai';
-import { AiGraphResponseSchema } from '@/lib/schemas/graph';
+import { AiGraphResponseSchema, AiGraphResponse } from '@/lib/schemas/graph';
 import { transformAiResponseToReactFlow, MindSpaceNodeData } from '@/lib/graph/transformer';
 import { calculateElkLayout } from '@/lib/graph/layout';
 import { prisma } from '@/lib/db';
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'nodeId and label are required' }, { status: 400 });
     }
 
-    let aiGraph: { title: string; nodes: any[]; edges: any[] };
+    let aiGraph: AiGraphResponse;
 
     try {
       if (!process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY.includes('your-openai-api-key')) {
@@ -48,50 +48,50 @@ Set the parentId of sub-nodes to "root-node". Connect them to root-node.`,
         title: `Expansion: ${label}`,
         nodes: [
           {
-            id: 'root-node',
+            tempId: 'root-node',
             label: label,
-            markdown: markdown || `Deep dive into ${label}`,
+            summary: markdown || `Deep dive into ${label}`,
             type: 'CONCEPT',
-            color: '#FF3D00',
+            colorHint: '#FF3D00',
           },
           {
-            id: 'sub-1',
+            tempId: 'sub-1',
             label: `${label} Overview`,
-            markdown: `Fundamental principles, background context, and core definitions for ${label}.`,
+            summary: `Fundamental principles, background context, and core definitions for ${label}.`,
             type: 'CONCEPT',
-            color: '#3B82F6',
+            colorHint: '#3B82F6',
             parentId: 'root-node',
           },
           {
-            id: 'sub-2',
+            tempId: 'sub-2',
             label: `Key Components & Specs`,
-            markdown: `Detailed breakdown of architecture, technical specifications, and design patterns.`,
-            type: 'NOTE',
-            color: '#10B981',
+            summary: `Detailed breakdown of architecture, technical specifications, and design patterns.`,
+            type: 'TEXT_NOTE',
+            colorHint: '#10B981',
             parentId: 'root-node',
           },
           {
-            id: 'sub-3',
+            tempId: 'sub-3',
             label: `Execution & Milestones`,
-            markdown: `Step-by-step implementation plan, task list, and key delivery dates.`,
-            type: 'TASK',
-            color: '#F59E0B',
+            summary: `Step-by-step implementation plan, task list, and key delivery dates.`,
+            type: 'CONCEPT',
+            colorHint: '#F59E0B',
             parentId: 'root-node',
           },
           {
-            id: 'sub-4',
+            tempId: 'sub-4',
             label: `Edge Cases & Optimization`,
-            markdown: `Performance tuning, error resilience, fallback strategies, and edge case handling.`,
-            type: 'NOTE',
-            color: '#8B5CF6',
+            summary: `Performance tuning, error resilience, fallback strategies, and edge case handling.`,
+            type: 'TEXT_NOTE',
+            colorHint: '#8B5CF6',
             parentId: 'root-node',
           },
         ],
         edges: [
-          { source: 'root-node', target: 'sub-1', label: 'includes' },
-          { source: 'root-node', target: 'sub-2', label: 'requires' },
-          { source: 'root-node', target: 'sub-3', label: 'executes' },
-          { source: 'root-node', target: 'sub-4', label: 'optimizes' },
+          { sourceTempId: 'root-node', targetTempId: 'sub-1', label: 'includes', relation: 'includes' },
+          { sourceTempId: 'root-node', targetTempId: 'sub-2', label: 'requires', relation: 'requires' },
+          { sourceTempId: 'root-node', targetTempId: 'sub-3', label: 'executes', relation: 'executes' },
+          { sourceTempId: 'root-node', targetTempId: 'sub-4', label: 'optimizes', relation: 'optimizes' },
         ],
       };
     }

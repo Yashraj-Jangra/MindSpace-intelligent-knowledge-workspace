@@ -18,9 +18,12 @@ import {
 import { ConceptNode } from "../nodes/ConceptNode";
 import { FrameNode } from "../nodes/FrameNode";
 import { CanvasTemplateModal } from "./CanvasTemplateModal";
+import { getCanvasSyncFingerprint } from "./canvas-sync";
 import { LayoutGrid, ShieldCheck, Layout, Sparkles } from "lucide-react";
 import { calculateElkLayout } from "@/lib/graph/layout";
 import { MindSpaceNodeData } from "@/lib/graph/transformer";
+import { diffCanvas } from "@/lib/graph/patch";
+import type { CanvasPatch } from "@/lib/graph/patch";
 
 // Stylus System Imports
 import {
@@ -39,8 +42,12 @@ import { useStylusHardware } from "@/hooks/useStylusHardware";
 import { recognizeInkToText } from "@/lib/stylus/ink-to-text";
 
 interface MindSpaceCanvasProps {
+  canvasId?: string;
+  graphRevision?: number;
   initialNodes?: Node<MindSpaceNodeData>[];
   initialEdges?: Edge[];
+  /** Reports edits made on the canvas so the page can save and share them. */
+  onGraphChange?: (patch: CanvasPatch) => void;
   onExpandNode?: (nodeId: string, label: string, markdown: string) => void;
   onSetReminder?: (nodeId: string, label: string) => void;
 }
@@ -51,14 +58,19 @@ const STATIC_NODE_TYPES = {
 };
 
 export function MindSpaceCanvas({
+  canvasId,
+  graphRevision = 0,
   initialNodes = [],
   initialEdges = [],
+  onGraphChange,
   onExpandNode,
   onSetReminder,
 }: MindSpaceCanvasProps) {
   const enrichedNodes = useMemo(() => {
     return initialNodes.map((n) => ({
       ...n,
+      // Frames sit behind the nodes they group.
+      ...(n.type === "frameNode" ? { style: { ...n.style, zIndex: -1 } } : {}),
       data: {
         ...n.data,
         onExpandTopic: onExpandNode,
@@ -91,7 +103,7 @@ export function MindSpaceCanvas({
     const res = await fetch("/api/ai/template", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ templateKey }),
+      body: JSON.stringify({ templateKey, canvasId }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -104,7 +116,7 @@ export function MindSpaceCanvas({
     const res = await fetch("/api/ai/template", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ prompt, canvasId }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -115,18 +127,86 @@ export function MindSpaceCanvas({
 
   // Guard external sync to prevent destroying React Flow drag & animation loop
   const lastSyncFingerprintRef = React.useRef("");
+  // The last props handled. The page takes a moment to pass a reported edit back,
+  // and re-reading its old props meanwhile would undo that edit.
+  const seenPropsRef = React.useRef<object[]>([]);
+  // Confirms that the last incoming graph has reached the local state.
+  const syncCountRef = React.useRef(0);
+  const [appliedSync, setAppliedSync] = useState(0);
+  const previousGraphRef = React.useRef({ nodes: initialNodes, edges: initialEdges, graphRevision });
   React.useEffect(() => {
-    const fingerprint =
-      initialNodes.map((n) => `${n.id}:${n.data?.label}`).join(";") +
-      "||" +
-      initialEdges.map((e) => `${e.id}:${e.source}->${e.target}`).join(";");
+    const hasNewProps =
+      seenPropsRef.current[0] !== initialNodes || seenPropsRef.current[1] !== initialEdges;
+    seenPropsRef.current = [initialNodes, initialEdges];
+    const fingerprint = hasNewProps
+      ? getCanvasSyncFingerprint(initialNodes, initialEdges)
+      : lastSyncFingerprintRef.current;
 
-    if (lastSyncFingerprintRef.current !== fingerprint) {
+    const replaced = previousGraphRef.current.graphRevision !== graphRevision;
+    if (replaced || lastSyncFingerprintRef.current !== fingerprint) {
       lastSyncFingerprintRef.current = fingerprint;
-      setNodes(enrichedNodes);
-      setEdges(initialEdges);
+      const previous = previousGraphRef.current;
+      previousGraphRef.current = { nodes: initialNodes, edges: initialEdges, graphRevision };
+      setAppliedSync(++syncCountRef.current);
+      // Generation and document uploads replace the entire graph, even with identical IDs.
+      if (replaced) {
+        setNodes(enrichedNodes);
+        setEdges(initialEdges);
+        return;
+      }
+      const removed = new Set(previous.nodes.map((node) => node.id));
+      for (const node of initialNodes) removed.delete(node.id);
+      setNodes((local) => {
+        const old = new Map(previous.nodes.map((node) => [node.id, node]));
+        const incoming = new Map(enrichedNodes.map((node) => [node.id, node]));
+        const result = local.filter((node) => !old.has(node.id) || incoming.has(node.id)).map((node) => {
+          const before = old.get(node.id);
+          const next = incoming.get(node.id);
+          if (!before || !next) return node;
+          return {
+            ...node,
+            type: before.type !== next.type ? next.type : node.type,
+            position: before.position.x !== next.position.x || before.position.y !== next.position.y ? next.position : node.position,
+            width: before.width !== next.width ? next.width : node.width,
+            height: before.height !== next.height ? next.height : node.height,
+            data: {
+              ...node.data,
+              ...Object.fromEntries(Object.entries(next.data).filter(([key, value]) =>
+                key === "onExpandTopic" || key === "onSetReminder" ||
+                !Object.is(before.data[key], value),
+              )),
+              ...(before.data.markdown !== next.data.markdown ? { markdown: next.data.markdown } : {}),
+            },
+          };
+        });
+        for (const node of enrichedNodes) if (!old.has(node.id) && !local.some((item) => item.id === node.id)) result.push(node);
+        return result;
+      });
+      setEdges((local) => {
+        const old = new Map(previous.edges.map((edge) => [edge.id, edge]));
+        const incoming = new Map(initialEdges.map((edge) => [edge.id, edge]));
+        const result = local.filter((edge) => !old.has(edge.id) || incoming.has(edge.id)).map((edge) => {
+          const before = old.get(edge.id);
+          const next = incoming.get(edge.id);
+          if (!before || !next) return edge;
+          return { ...edge, source: before.source !== next.source ? next.source : edge.source, target: before.target !== next.target ? next.target : edge.target };
+        });
+        for (const edge of initialEdges) if (!old.has(edge.id) && !local.some((item) => item.id === edge.id)) result.push(edge);
+        return result.filter((edge) => !removed.has(edge.source) && !removed.has(edge.target));
+      });
+      return;
     }
-  }, [initialNodes, initialEdges, enrichedNodes, setNodes, setEdges]);
+
+    // Report local edits once a drag or resize ends. Until the last incoming graph
+    // is applied, the local state is behind it and would look like an edit.
+    if (!onGraphChange || appliedSync !== syncCountRef.current) return;
+    if (nodes.some((node) => node.dragging || node.resizing)) return;
+    const patch = diffCanvas({ title: "", ...previousGraphRef.current }, { title: "", nodes, edges });
+    if (!patch) return;
+    previousGraphRef.current = { nodes, edges, graphRevision };
+    lastSyncFingerprintRef.current = getCanvasSyncFingerprint(nodes, edges);
+    onGraphChange(patch);
+  }, [graphRevision, initialNodes, initialEdges, enrichedNodes, nodes, edges, appliedSync, onGraphChange, setNodes, setEdges]);
 
   const onConnect = useCallback(
     (params: Connection) =>
@@ -164,7 +244,9 @@ export function MindSpaceCanvas({
         onExpandTopic: onExpandNode,
         onSetReminder: onSetReminder,
       },
-      style: { width: 400, height: 260, zIndex: -1 },
+      width: 400,
+      height: 260,
+      style: { zIndex: -1 },
     };
     setNodes((nds) => [newFrame as any, ...nds]);
   };

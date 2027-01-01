@@ -181,7 +181,29 @@ npm run db:push
 # 3. Start development server with persistent custom socket/bot server
 npm run dev
 ```
+### AI Mind Map Configuration
 
+For existing databases, apply the updated Prisma schema to add
+the `aiEnabled` field. AI consent is disabled by default.
+
+With `DATABASE_URL` configured, run:
+
+```bash
+npm run db:push
+npx prisma generate
+```
+
+Configure the following in `.env.local`:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=your_gemini_model
+AI_ENABLED=true
+```
+
+Users can enable or revoke consent from **Account → Profile → AI Consent**.
+Mind map generation requires both global AI availability and
+individual user consent.
 ---
 
 ## 🤖 AI & Agent Contributor Rules (Strict Zero-Error Policy)

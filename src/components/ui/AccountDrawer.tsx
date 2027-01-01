@@ -293,8 +293,8 @@ export function AccountDrawer({ isOpen, onClose, user }: AccountDrawerProps) {
         }));
         setDcSuccess(
           "Telegram pairing code generated. Send `/pair <code: " +
-            data.code +
-            ">` to the Telegram bot.",
+          data.code +
+          ">` to the Telegram bot.",
         );
       }
     } catch (err) {
@@ -317,8 +317,8 @@ export function AccountDrawer({ isOpen, onClose, user }: AccountDrawerProps) {
         }));
         setDcSuccess(
           "Discord pairing code generated. Send `/pair code: " +
-            data.pairingCode +
-            "` to the Discord bot.",
+          data.pairingCode +
+          "` to the Discord bot.",
         );
       }
     } catch (err) {
@@ -448,66 +448,60 @@ export function AccountDrawer({ isOpen, onClose, user }: AccountDrawerProps) {
         <nav className="flex border-b border-[#262626] shrink-0 overflow-x-auto no-scrollbar font-mono text-xs uppercase bg-[#0F0F0F]">
           <button
             onClick={() => setActiveTab("profile")}
-            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${
-              activeTab === "profile"
+            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${activeTab === "profile"
                 ? "text-[#FF3D00] bg-[#0A0A0A] font-bold border-b-2 border-b-[#FF3D00]"
                 : "text-[#737373] hover:text-[#FAFAFA]"
-            }`}
+              }`}
           >
             <User className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Profile</span>
           </button>
           <button
             onClick={() => setActiveTab("info")}
-            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${
-              activeTab === "info"
+            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${activeTab === "info"
                 ? "text-[#FF3D00] bg-[#0A0A0A] font-bold border-b-2 border-b-[#FF3D00]"
                 : "text-[#737373] hover:text-[#FAFAFA]"
-            }`}
+              }`}
           >
             <Info className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Settings</span>
           </button>
           <button
             onClick={() => setActiveTab("security")}
-            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${
-              activeTab === "security"
+            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${activeTab === "security"
                 ? "text-[#FF3D00] bg-[#0A0A0A] font-bold border-b-2 border-b-[#FF3D00]"
                 : "text-[#737373] hover:text-[#FAFAFA]"
-            }`}
+              }`}
           >
             <Shield className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Security</span>
           </button>
           <button
             onClick={() => setActiveTab("quota")}
-            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${
-              activeTab === "quota"
+            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${activeTab === "quota"
                 ? "text-[#FF3D00] bg-[#0A0A0A] font-bold border-b-2 border-b-[#FF3D00]"
                 : "text-[#737373] hover:text-[#FAFAFA]"
-            }`}
+              }`}
           >
             <Database className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Quotas</span>
           </button>
           <button
             onClick={() => setActiveTab("webhooks")}
-            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${
-              activeTab === "webhooks"
+            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 border-r border-[#262626] transition-colors whitespace-nowrap ${activeTab === "webhooks"
                 ? "text-[#FF3D00] bg-[#0A0A0A] font-bold border-b-2 border-b-[#FF3D00]"
                 : "text-[#737373] hover:text-[#FAFAFA]"
-            }`}
+              }`}
           >
             <Webhook className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Hooks</span>
           </button>
           <button
             onClick={() => setActiveTab("discord")}
-            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
-              activeTab === "discord"
+            className={`flex-1 py-3 px-3 min-h-[44px] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${activeTab === "discord"
                 ? "text-[#FF3D00] bg-[#0A0A0A] font-bold border-b-2 border-b-[#FF3D00]"
                 : "text-[#737373] hover:text-[#FAFAFA]"
-            }`}
+              }`}
           >
             <Bot className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Bots</span>
@@ -519,6 +513,7 @@ export function AccountDrawer({ isOpen, onClose, user }: AccountDrawerProps) {
           {/* TAB 1: Profile & REST API */}
           {activeTab === "profile" && (
             <div className="space-y-6">
+               <AIConsentToggle />
               <div className="bg-[#0F0F0F] border border-[#262626] p-5 space-y-4">
                 <h3 className="font-mono text-xs text-[#737373] uppercase tracking-wider flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-[#FF3D00]" />
@@ -654,11 +649,10 @@ export function AccountDrawer({ isOpen, onClose, user }: AccountDrawerProps) {
                   <button
                     type="button"
                     onClick={handleToggleAi}
-                    className={`px-3 py-1 font-mono text-[10px] uppercase font-bold border transition-colors ${
-                      isAiEnabled
+                    className={`px-3 py-1 font-mono text-[10px] uppercase font-bold border transition-colors ${isAiEnabled
                         ? "border-[#10B981] bg-[#10B981]/10 text-[#10B981]"
                         : "border-[#737373] bg-[#141414] text-[#737373]"
-                    }`}
+                      }`}
                   >
                     {isAiEnabled ? "AI Enabled" : "Privacy Mode (AI Off)"}
                   </button>
@@ -1046,6 +1040,110 @@ export function AccountDrawer({ isOpen, onClose, user }: AccountDrawerProps) {
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+function AIConsentToggle() {
+  const [enabled, setEnabled] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadConsent() {
+      try {
+        const res = await fetch("/api/auth/profile/ai-consent", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+
+        if (!res.ok) throw new Error();
+
+        const data = await res.json();
+
+        if (typeof data.aiEnabled !== "boolean") {
+          throw new Error();
+        }
+
+        setEnabled(data.aiEnabled);
+        setLoaded(true);
+      } catch {
+        if (!controller.signal.aborted) {
+          setError("Could not load AI preferences.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadConsent();
+
+    return () => controller.abort();
+  }, []);
+
+  async function handleToggle() {
+    setSaving(true);
+    setError("");
+
+    try {
+      const res = await fetch("/api/auth/profile/ai-consent", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aiEnabled: !enabled }),
+      });
+
+      if (!res.ok) throw new Error();
+
+      const data = await res.json();
+      setEnabled(data.aiEnabled);
+    } catch {
+      setError("Could not update AI preferences.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="bg-[#0F0F0F] border border-[#262626] p-5 space-y-3">
+      <div className="flex items-center justify-between gap-4">
+        <h3 className="font-mono text-xs text-[#737373] uppercase tracking-wider">
+          AI Consent
+        </h3>
+
+        <button
+          type="button"
+          role="switch"
+          aria-label="Allow AI mind map generation"
+          aria-checked={enabled}
+          disabled={loading || saving || !loaded}
+          onClick={handleToggle}
+          className={`px-4 py-2 text-xs font-mono font-bold border
+            transition-colors disabled:opacity-50
+            ${enabled
+              ? "bg-[#FF3D00] text-black border-[#FF3D00]"
+              : "bg-transparent text-white border-[#404040]"
+            }`}
+        >
+          {loading || saving ? "..." : enabled ? "ON" : "OFF"}
+        </button>
+      </div>
+
+      <p className="text-xs text-[#A3A3A3] leading-relaxed">
+        Allow MindSpace to send your note title and content to
+        Google Gemini when generating mind maps. You can revoke
+        consent at any time.
+      </p>
+
+      {error && (
+        <p role="alert" className="text-xs text-red-400">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { prisma } from '@/lib/db';
 import { dispatchWebhookEvent } from '@/lib/webhooks/dispatcher';
 import { NodeType } from '@prisma/client';
 import { getSessionFromCookie } from '@/lib/session';
+import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   try {
@@ -16,6 +17,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const userId = session.id;
+
+    // Per-user AI rate limit, before any OpenAI call
+    const rateLimit = await checkRateLimit({
+      identifier: RATE_LIMITS.expandUser.identifier(userId),
+      limit: RATE_LIMITS.expandUser.limit,
+      windowSeconds: RATE_LIMITS.expandUser.windowSeconds,
+    });
+    if (!rateLimit.success) {
+      return rateLimitResponse(rateLimit, 'Rate limit exceeded for AI requests. Please wait a moment.');
+    }
+
     const { canvasId, nodeId, label, markdown } = await req.json();
 
     if (!nodeId || !label) {

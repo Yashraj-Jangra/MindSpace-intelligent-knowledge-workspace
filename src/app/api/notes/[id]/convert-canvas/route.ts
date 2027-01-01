@@ -1,38 +1,62 @@
 import { NextResponse } from 'next/server';
 import { getNoteById, updateNote } from '@/lib/notes-storage';
 import { generateObject } from 'ai';
-import { openai } from '@ai-sdk/openai';
+import { getGeminiModel } from '@/lib/gemini';
 import { AiGraphResponseSchema } from '@/lib/schemas/graph';
 import { transformAiResponseToReactFlow } from '@/lib/graph/transformer';
 import { calculateElkLayout } from '@/lib/graph/layout';
 import { prisma } from '@/lib/db';
 import { getSessionFromCookie } from '@/lib/session';
 import { getOwnedNote } from '@/lib/note-access';
+import { getSystemSetting } from '@/lib/settings';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+
   try {
     const session = await getSessionFromCookie();
+    const { id } = await params;
 
-    if (!session) {
+    const note = await getOwnedNote(session, id, getNoteById);
+
+    if (note instanceof Response) {
+      return note;
+    }
+
+    // Check global AI availability
+    const globalAiEnabled = await getSystemSetting('AI_ENABLED');
+
+    if (globalAiEnabled !== 'true') {
       return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
+        { error: 'AI features are disabled' },
+        { status: 403 }
       );
     }
 
-    const { id } = await params;
-    const note = await getNoteById(id);
+    // Check individual user consent
+    const user = await prisma.user.findUnique({
+      where: { id: note.userId },
+      select: { aiEnabled: true },
+    });
 
-    if (!note || note.userId !== session.id) {
+    if (!user?.aiEnabled) {
       return NextResponse.json(
-        { error: 'Note not found' },
-        { status: 404 }
+        { error: 'AI consent is required' },
+        { status: 403 }
+      );
+    }
+
+    const model = await getGeminiModel();
+
+    if (!model) {
+      return NextResponse.json(
+        { error: 'Gemini is not configured' },
+        { status: 503 }
       );
     }
 
     // Generate Mind Map from Note Title & Content
     const { object: aiGraph } = await generateObject({
-      model: openai('gpt-4o-mini'),
+      model,
       schema: AiGraphResponseSchema,
       prompt: `You are a visual note converter.
 Convert the following note into a visual mind map node graph.

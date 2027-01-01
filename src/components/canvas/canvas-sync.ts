@@ -7,11 +7,13 @@ export function getCanvasSyncFingerprint(
 ): string {
   // Compare the incoming graph, without local React Flow state or UI callbacks.
   return JSON.stringify([
-    nodes.map(({ id, type, position, data }) => [
+    nodes.map(({ id, type, position, width, height, data }) => [
       id,
       type,
       position.x,
       position.y,
+      width,
+      height,
       data?.label,
       data?.markdown,
       data?.color,

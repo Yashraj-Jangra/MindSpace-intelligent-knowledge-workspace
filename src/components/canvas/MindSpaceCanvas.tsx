@@ -167,6 +167,8 @@ export function MindSpaceCanvas({
             ...node,
             type: before.type !== next.type ? next.type : node.type,
             position: before.position.x !== next.position.x || before.position.y !== next.position.y ? next.position : node.position,
+            width: before.width !== next.width ? next.width : node.width,
+            height: before.height !== next.height ? next.height : node.height,
             data: {
               ...node.data,
               ...Object.fromEntries(Object.entries(next.data).filter(([key, value]) =>

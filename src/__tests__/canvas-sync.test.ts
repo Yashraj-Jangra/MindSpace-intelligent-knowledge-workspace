@@ -25,6 +25,8 @@ test("detects external graph changes even when node IDs and labels stay the same
     ["color", { ...node, data: { ...node.data, color: "#4285F4" } }],
     ["data type", { ...node, data: { ...node.data, type: "TEXT_NOTE" } }],
     ["node renderer type", { ...node, type: "frameNode" }],
+    ["width", { ...node, width: 500 }],
+    ["height", { ...node, height: 300 }],
   ];
 
   for (const [field, update] of updates) {
@@ -171,6 +173,19 @@ test("MindSpaceCanvas preserves a drag across equivalent props and applies chang
     await render({ ...replacement, position: externalPosition }, newEdge, 1);
     assert.deepEqual(renderedNote().position, externalPosition);
     assert.equal(reported.length, 1, "another client's edit is not reported as local");
+
+    // Another client resizes without moving the top-left corner, during a local drag.
+    const resized = { ...replacement, position: externalPosition, width: 500, height: 320 };
+    await move(true);
+    await render(resized, newEdge, 1);
+    assert.deepEqual([renderedNote().width, renderedNote().height], [500, 320], "incoming size is applied");
+    assert.deepEqual(renderedNote().position, draggedPosition, "a resize preserves the local drag");
+    await move(false);
+    assert.deepEqual(reported[1]?.changedNodes, [{ id: "new-note", position: draggedPosition }], "the old size is not reported back");
+    await render({ ...resized, position: draggedPosition }, newEdge, 1);
+    await render({ ...resized, position: draggedPosition, width: 420, height: 270 }, newEdge, 1);
+    assert.deepEqual([renderedNote().width, renderedNote().height], [420, 270], "a size-only change is applied");
+    assert.equal(reported.length, 2, "an incoming size is not echoed");
   } finally {
     await act(() => root.unmount());
   }

@@ -152,3 +152,38 @@ test('Opted-in user uses configured Gemini model', async () => {
   assert.deepEqual(calls, [{ modelId: modelName }]);
   assert.equal((await response.json()).canvasId, 'canvas-1');
 });
+test('Missing Gemini API key prevents model calls', async () => {
+  const original = settings.GEMINI_API_KEY;
+  settings.GEMINI_API_KEY = '';
+
+  try {
+    const response = await convert();
+
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      error: 'Gemini is not configured',
+    });
+    assert.equal(providers.length, 0);
+    assert.equal(calls.length, 0);
+  } finally {
+    settings.GEMINI_API_KEY = original;
+  }
+});
+
+test('Missing Gemini model prevents model calls', async () => {
+  const original = settings.GEMINI_MODEL;
+  settings.GEMINI_MODEL = '';
+
+  try {
+    const response = await convert();
+
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      error: 'Gemini is not configured',
+    });
+    assert.equal(providers.length, 0);
+    assert.equal(calls.length, 0);
+  } finally {
+    settings.GEMINI_MODEL = original;
+  }
+});

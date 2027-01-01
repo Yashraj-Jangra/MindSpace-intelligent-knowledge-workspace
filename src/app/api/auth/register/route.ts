@@ -2,9 +2,21 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { findUserByEmail, createUser, countUsers } from '@/lib/auth-storage';
 import { createSessionToken, setSessionCookie } from '@/lib/session';
+import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   try {
+    // Per-IP registration flood guard, before body parsing or password hashing
+    const ipLimit = await checkRateLimit({
+      identifier: RATE_LIMITS.registerIp.identifier(getClientIp(req)),
+      limit: RATE_LIMITS.registerIp.limit,
+      windowSeconds: RATE_LIMITS.registerIp.windowSeconds,
+    });
+    if (!ipLimit.success) {
+      return rateLimitResponse(ipLimit, 'Too many sign-up attempts. Please try again later.');
+    }
+
     const { name, email, password } = await req.json();
 
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {

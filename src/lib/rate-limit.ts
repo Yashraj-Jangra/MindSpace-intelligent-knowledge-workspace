@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { redis } from "./redis";
 
 interface RateLimitOptions {
@@ -72,4 +73,25 @@ export async function checkRateLimit({
     remaining: Math.max(0, limit - count),
     resetSeconds: windowSeconds,
   };
+}
+
+// Limits for the protected routes. Numbers are proposals; tune them here.
+export const RATE_LIMITS = {
+  loginIp: { identifier: (ip: string) => `login:ip:${ip}`, limit: 5, windowSeconds: 60 },
+  loginEmail: { identifier: (email: string) => `login:email:${email}`, limit: 10, windowSeconds: 15 * 60 },
+  registerIp: { identifier: (ip: string) => `register:ip:${ip}`, limit: 5, windowSeconds: 60 * 60 },
+  copilotUser: { identifier: (userId: string) => `copilot:${userId}`, limit: 15, windowSeconds: 60 },
+  expandUser: { identifier: (userId: string) => `expand:${userId}`, limit: 15, windowSeconds: 60 },
+  ragIp: { identifier: (ip: string) => `rag:ip:${ip}`, limit: 15, windowSeconds: 60 },
+} as const;
+
+// 429 response with Retry-After, using the same message style as the generate route.
+export function rateLimitResponse(result: RateLimitResult, message: string): NextResponse {
+  return NextResponse.json(
+    { error: message },
+    {
+      status: 429,
+      headers: { "Retry-After": String(result.resetSeconds) },
+    },
+  );
 }

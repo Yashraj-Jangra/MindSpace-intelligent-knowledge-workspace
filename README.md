@@ -140,9 +140,16 @@ Whether you are contributing to open source for the very first time or are an ex
 ## 🚀 Quickstart & Local Setup
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) v18.18+ or v20.x (LTS recommended)
+- [Node.js](https://nodejs.org/) v20.9+ (required by Next.js 16; LTS recommended)
 - [Git](https://git-scm.com/)
 - [Docker Desktop](https://www.docker.com/) (Optional: only needed for full DB stack)
+
+Verify your versions before installing dependencies:
+
+```bash
+node -v  # v20.9.0 or newer
+npm -v
+```
 
 ### 1. Clone the Repository
 ```bash

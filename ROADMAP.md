@@ -6,11 +6,12 @@ Welcome to the **MindSpace Open Source Roadmap**. MindSpace is actively particip
 
 ## ❄️ Social Winter of Code (SWoC 7) Track Overview
 
-Contributors can choose tasks from 6 strategic tracks categorized by difficulty:
-- **`documentation`** (10 pts): Guides, API specifications, onboarding walkthroughs.
-- **`level1`** (25 pts): UI refinements, typing improvements, styling alignment, good first issues.
-- **`level2`** (45 pts): New interactive widgets, API CRUD routes, unit test suites, canvas controls.
-- **`level3`** (70+ pts): Complex architectural features, real-time sync, AI/RAG pipelines, bot gateways, PWA/offline.
+These issue labels describe the work, not its score. See [CONTRIBUTING.md](CONTRIBUTING.md) for SWoC PR scoring.
+
+- **`documentation`**: Guides, API specifications, onboarding walkthroughs.
+- **`level1`**: UI refinements, typing improvements, styling alignment, good first issues.
+- **`level2`**: New interactive widgets, API CRUD routes, unit test suites, canvas controls.
+- **`level3`**: Complex architectural features, real-time sync, AI/RAG pipelines, bot gateways, PWA/offline.
 
 ---
 

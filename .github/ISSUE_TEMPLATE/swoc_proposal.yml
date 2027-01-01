@@ -15,7 +15,7 @@ body:
     id: difficulty
     attributes:
       label: Target Difficulty Level
-      description: Select difficulty according to SWoC scoring guidelines.
+      description: Estimate the scope for planning. This does not set the PR score.
       options:
         - "Level 1 (Beginner: docs, styling, minor bugfix, typing)"
         - "Level 2 (Intermediate: new widget, UI component, API CRUD, tests)"

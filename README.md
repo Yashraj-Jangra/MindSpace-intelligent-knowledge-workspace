@@ -41,13 +41,11 @@ Whether you are contributing to open source for the very first time or are an ex
 - 🤖 [AI & Agent Directives](AGENTS.md) — Non-negotiable zero-error policy and testing protocol.
 - 📋 [Propose a SWoC Task](.github/ISSUE_TEMPLATE/swoc_proposal.yml) — Claim or propose an issue.
 
-### SWoC Point Scoring Tiers
-| Tier | Points | Description |
-|---|:---:|---|
-| `documentation` | **10 pts** | Docs, guides, architectural walkthroughs, API specs |
-| `level1` | **25 pts** | Good first issues, UI visual fixes, strict typing, minor bugs |
-| `level2` | **45 pts** | New interactive widgets, API CRUD routes, unit test suites, TipTap extensions |
-| `level3` | **70+ pts** | Real-time WebSocket sync, AI/RAG pipelines, bot gateways, perf optimization |
+### How SWoC credit works
+
+Use `level1`, `level2` and `level3` to find a task that fits your experience. These are issue labels, not point awards.
+
+MindSpace is a community project. After an eligible PR merges, a maintainer adds `SWoC27` and exactly one difficulty label: `Easy`, `Medium` or `Hard`. See the [contributor handbook](CONTRIBUTING.md) and the [official SWoC scoring tour](https://www.swoc.in/tour).
 
 ---
 

@@ -3,7 +3,7 @@
 - **SWoC 7 Participant?**: [ ] Yes  [ ] No
 - **Assigned Issue**: Fixes #<!-- issue number -->
 - **Feature Branch Used?**: [ ] Yes (not opened from fork's `master` / `main`)
-- **Assigned Difficulty Level**:
+- **Assigned issue label** (for planning only, not SWoC scoring):
   - [ ] `documentation`
   - [ ] `level1` (Beginner - UI tweak, bugfix, types)
   - [ ] `level2` (Intermediate - new component, API route, feature extension)

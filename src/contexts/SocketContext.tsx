@@ -27,6 +27,13 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
+    if (!user?.id) {
+      socketRef.current = null;
+      setSocket(null);
+      setIsConnected(false);
+      return;
+    }
+
     // Connect to Socket.io server
     // Since Next.js is running on same port, we can connect to the origin
     const socketInstance = io({
@@ -61,9 +68,10 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
     });
 
     return () => {
-      if (socketInstance) {
-        socketInstance.disconnect();
-      }
+      socketInstance.disconnect();
+      socketRef.current = null;
+      setSocket(null);
+      setIsConnected(false);
     };
   }, [user?.id]);
 

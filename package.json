@@ -43,7 +43,7 @@
     "@xyflow/react": "^12.0.4",
     "ai": "^3.2.37",
     "bcryptjs": "^2.4.3",
-    "better-auth": "^1.1.18",
+    "better-auth": "^1.7.16",
     "clsx": "^2.1.1",
     "elkjs": "^0.9.3",
     "framer-motion": "^11.3.19",

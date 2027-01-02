@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Search, Loader2, Sparkles, Crosshair } from 'lucide-react';
+import { describeApiError } from '@/lib/api-error';
 
 interface SearchResultNode {
   id: string;
@@ -21,6 +22,7 @@ export function SearchBar({ canvasId, onSelectNode }: SearchBarProps) {
   const [isSearching, setIsSearching] = useState(false);
   const [results, setResults] = useState<Array<{ node: SearchResultNode; score: number }>>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,6 +30,7 @@ export function SearchBar({ canvasId, onSelectNode }: SearchBarProps) {
 
     setIsSearching(true);
     setIsOpen(true);
+    setError(null);
 
     try {
       const res = await fetch('/api/rag/search', {
@@ -39,9 +42,15 @@ export function SearchBar({ canvasId, onSelectNode }: SearchBarProps) {
       if (res.ok) {
         const data = await res.json();
         setResults(data.matches || []);
+      } else {
+        // Never leave the previous query's matches on screen
+        setResults([]);
+        setError(await describeApiError(res, 'Search failed'));
       }
     } catch (err) {
       console.error('Search error:', err);
+      setResults([]);
+      setError('Search failed');
     } finally {
       setIsSearching(false);
     }
@@ -62,6 +71,15 @@ export function SearchBar({ canvasId, onSelectNode }: SearchBarProps) {
           <Loader2 className="w-4 h-4 text-[#FF3D00] animate-spin absolute right-3 top-1/2 -translate-y-1/2 stroke-[1.5]" />
         )}
       </form>
+
+      {isOpen && error && (
+        <div
+          role="alert"
+          className="absolute top-full left-0 right-0 mt-2 z-50 bg-[#0F0F0F] border border-[#FF3D00] p-3 text-xs font-mono text-[#FAFAFA]"
+        >
+          {error}
+        </div>
+      )}
 
       {/* Search Results Dropdown */}
       {isOpen && results.length > 0 && (

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { dispatchWebhookEvent } from '@/lib/webhooks/dispatcher';
 import { getSessionFromCookie } from '@/lib/session';
+import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
 
 const AutoLinkEdgesSchema = z.object({
   suggestedEdges: z.array(
@@ -23,6 +24,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const userId = session.id;
+
+    // Per-user AI rate limit, before any OpenAI call
+    const rateLimit = await checkRateLimit({
+      identifier: RATE_LIMITS.copilotUser.identifier(userId),
+      limit: RATE_LIMITS.copilotUser.limit,
+      windowSeconds: RATE_LIMITS.copilotUser.windowSeconds,
+    });
+    if (!rateLimit.success) {
+      return rateLimitResponse(rateLimit, 'Rate limit exceeded for AI requests. Please wait a moment.');
+    }
+
     const { action, nodeId, label, markdown, tone = 'executive', canvasId } = await req.json();
 
     if (!action) {

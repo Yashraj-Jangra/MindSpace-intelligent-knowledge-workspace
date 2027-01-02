@@ -1,9 +1,21 @@
 import { NextResponse } from 'next/server';
 import { generateEmbedding } from '@/lib/embeddings';
 import { prisma } from '@/lib/db';
+import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   try {
+    // Per-IP limit before the embedding call
+    const rateLimit = await checkRateLimit({
+      identifier: RATE_LIMITS.ragIp.identifier(getClientIp(req)),
+      limit: RATE_LIMITS.ragIp.limit,
+      windowSeconds: RATE_LIMITS.ragIp.windowSeconds,
+    });
+    if (!rateLimit.success) {
+      return rateLimitResponse(rateLimit, 'Rate limit exceeded for AI requests. Please wait a moment.');
+    }
+
     const { query, canvasId, limit = 5 } = await req.json();
 
     if (!query || typeof query !== 'string') {

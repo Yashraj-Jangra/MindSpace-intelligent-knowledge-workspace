@@ -28,6 +28,7 @@ import {
   ListTodo,
 } from "lucide-react";
 import { useCanvasDocument } from "@/hooks/useCanvasDocument";
+import { describeApiError } from "@/lib/api-error";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 
@@ -66,6 +67,10 @@ export default function CanvasWorkspace({
           body: JSON.stringify({ canvasId: id, nodeId, label, markdown }),
         });
 
+        if (res.status === 429) {
+          alert(await describeApiError(res, "Expansion failed"));
+          return;
+        }
         if (!res.ok) throw new Error("Expansion failed");
 
         const data = await res.json();
@@ -101,6 +106,10 @@ export default function CanvasWorkspace({
           }),
         });
 
+        if (res.status === 429) {
+          alert(await describeApiError(res, "Copilot action failed"));
+          return;
+        }
         if (!res.ok) throw new Error("Copilot action failed");
 
         const data = await res.json();

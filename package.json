@@ -6,7 +6,7 @@
     "dev": "tsx server.ts",
     "dev:next": "next dev -H 0.0.0.0",
     "build": "prisma generate && next build",
-    "start": "next start",
+    "start": "node scripts/start.mjs",
     "lint": "next lint",
     "test": "tsx --test src/__tests__/*.test.ts",
     "typecheck": "tsc --noEmit",

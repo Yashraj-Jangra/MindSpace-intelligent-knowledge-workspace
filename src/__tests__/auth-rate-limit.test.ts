@@ -15,6 +15,8 @@ function post(ip: string, body: unknown = {}): Request {
   });
 }
 
+const LOGIN_BLOCKED = { error: "Too many login attempts. Please try again later." };
+
 after(() => {
   redis.disconnect();
 });
@@ -29,6 +31,7 @@ describe("auth route guards", () => {
 
     assert.equal(res.status, 429);
     assert.equal(res.headers.get("Retry-After"), "60");
+    assert.deepEqual(await res.json(), LOGIN_BLOCKED);
     assert.equal(req.bodyUsed, false);
   });
 
@@ -42,6 +45,8 @@ describe("auth route guards", () => {
 
     assert.equal(res.status, 429);
     assert.equal(res.headers.get("Retry-After"), "900");
+    // Same message as the IP limit, so nothing is revealed about the account
+    assert.deepEqual(await res.json(), LOGIN_BLOCKED);
   });
 
   test("register blocks the sixth request from one IP for an hour", async () => {

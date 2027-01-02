@@ -14,6 +14,7 @@ import { Bot as TelegramBot } from "grammy";
 import { getSystemSetting } from "./src/lib/settings";
 import { getUserIdFromCookieHeader, ownsCanvas } from "./src/lib/canvas-access";
 import { CanvasPatchSchema } from "./src/lib/graph/patch";
+import { normalizeForwardedHeaders } from "./src/lib/client-ip";
 
 const prisma = new PrismaClient();
 
@@ -48,6 +49,7 @@ app
     }
 
     const server = createServer((req, res) => {
+      normalizeForwardedHeaders(req.headers, req.socket.remoteAddress);
       const parsedUrl = parse(req.url!, true);
       handle(req, res, parsedUrl);
     });

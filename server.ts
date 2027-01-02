@@ -12,7 +12,9 @@ import { PrismaClient } from "@prisma/client";
 import { Bot as TelegramBot } from "grammy";
 
 import { getSystemSetting } from "./src/lib/settings";
-import { getUserIdFromCookieHeader, ownsCanvas } from "./src/lib/canvas-access";
+import { ownsCanvas } from "./src/lib/canvas-access";
+import { getUserConversations } from "./src/lib/chat-storage";
+import { registerSocketAccess, socketOriginOptions } from "./src/lib/socket-access";
 import { CanvasPatchSchema } from "./src/lib/graph/patch";
 
 const prisma = new PrismaClient();
@@ -54,24 +56,17 @@ app
 
     const allowedOrigins = process.env.ALLOWED_ORIGINS
       ? process.env.ALLOWED_ORIGINS.split(",")
-      : ["http://localhost:3000", "http://127.0.0.1:3000"];
+      : [`http://localhost:${port}`, `http://127.0.0.1:${port}`];
 
-    const io = new Server(server, {
-      cors: {
-        origin: (requestOrigin, callback) => {
-          // Allow requests with no origin (like mobile apps, curl, or server-to-server)
-          if (
-            !requestOrigin ||
-            allowedOrigins.includes(requestOrigin) ||
-            requestOrigin.includes("localhost") ||
-            requestOrigin.includes("127.0.0.1")
-          ) {
-            callback(null, true);
-          } else {
-            callback(null, true);
-          }
-        },
-        methods: ["GET", "POST"],
+    const io = new Server(server, socketOriginOptions(allowedOrigins));
+    registerSocketAccess(io, {
+      ownsCanvas,
+      isConversationMember: async (userId, conversationId) => {
+        const conversations = await getUserConversations(userId);
+        return conversations.some((conversation) =>
+          conversation.id === conversationId &&
+          conversation.members.some((member) => member.userId === userId),
+        );
       },
     });
 
@@ -698,7 +693,9 @@ app
     const socketToUser = new Map<string, string>();
 
     io.on("connection", (socket) => {
-      socket.on("user:online", async (userId) => {
+      socket.on("user:online", async (claimedId: unknown) => {
+        const userId: string = socket.data.userId;
+        if (claimedId !== userId) return;
         socketToUser.set(socket.id, userId);
         try {
           await pubClient.sadd("online_users", userId);
@@ -708,36 +705,8 @@ app
         }
       });
 
-      socket.on("join-room", (roomName) => {
-        // Canvas rooms carry canvas content, so they need canvas:join below.
-        if (String(roomName).startsWith("canvas:")) return;
-        socket.join(roomName);
-      });
-
-      socket.on("leave-room", (roomName) => {
-        socket.leave(roomName);
-      });
-
       const isInCanvas = (canvasId: unknown) =>
         typeof canvasId === "string" && socket.rooms.has(`canvas:${canvasId}`);
-
-      socket.on("canvas:join", async (canvasId: unknown, respond: unknown) => {
-        const reply = (ok: boolean) => {
-          if (typeof respond === "function") respond({ ok });
-        };
-        try {
-          const userId = getUserIdFromCookieHeader(socket.handshake.headers.cookie);
-          if (!userId || typeof canvasId !== "string" || !(await ownsCanvas(userId, canvasId))) {
-            return reply(false);
-          }
-          await socket.join(`canvas:${canvasId}`);
-          socket.to(`canvas:${canvasId}`).emit("canvas:peer-joined", { canvasId });
-          reply(true);
-        } catch (err) {
-          console.error("[Socket.io] Failed to join canvas:", err);
-          reply(false);
-        }
-      });
 
       socket.on("canvas:patch", (data) => {
         const patch = CanvasPatchSchema.safeParse(data?.patch);

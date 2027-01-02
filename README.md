@@ -15,7 +15,7 @@
   <b>Infinite Canvas</b> • <b>Rich-Text Notes</b> • <b>Stylus Ink</b> • <b>Knowledge Graphs</b> • <b>Telegram & Discord Bots</b> • <b>Opt-In AI</b>
 </p>
 
-[Explore Features](#-features) • [SWoC 7 Guide](#-social-winter-of-code-season-7-swoc-7) • [Quickstart](#-quickstart--local-setup) • [Future Plans](#-future-plans--roadmap) • [Contributing](#-contributing)
+[Explore Features](#-features) • [SWoC 7 Guide](#-social-winter-of-code-season-7) • [Quickstart](#-quickstart--local-setup) • [Future Plans](#-future-plans--roadmap) • [Contributing](#-contributing)
 
 ---
 
@@ -29,7 +29,7 @@ Built with **Next.js App Router**, **TypeScript**, **PostgreSQL with pgvector**,
 
 ---
 
-## ❄️ Social Winter of Code Season 7 (SWoC 7)
+## ❄️ Social Winter of Code Season 7
 
 MindSpace is proud to be an official participating project in **Social Winter of Code Season 7 (SWoC 7)**! 🎉
 
@@ -41,13 +41,9 @@ Whether you are contributing to open source for the very first time or are an ex
 - 🤖 [AI & Agent Directives](AGENTS.md) — Non-negotiable zero-error policy and testing protocol.
 - 📋 [Propose a SWoC Task](.github/ISSUE_TEMPLATE/swoc_proposal.yml) — Claim or propose an issue.
 
-### SWoC Point Scoring Tiers
-| Tier | Points | Description |
-|---|:---:|---|
-| `documentation` | **10 pts** | Docs, guides, architectural walkthroughs, API specs |
-| `level1` | **25 pts** | Good first issues, UI visual fixes, strict typing, minor bugs |
-| `level2` | **45 pts** | New interactive widgets, API CRUD routes, unit test suites, TipTap extensions |
-| `level3` | **70+ pts** | Real-time WebSocket sync, AI/RAG pipelines, bot gateways, perf optimization |
+### How SWoC credit works
+
+Find tasks labeled `SWoC27` and choose a difficulty that fits your experience: `Easy`, `Medium`, or `Hard`. Maintainers use the same two labels on issues and PRs. MindSpace is a Community project; only eligible merged PRs earn points, and the labels must be on the PR itself. See the [contributor handbook](CONTRIBUTING.md) and the [official SWoC scoring tour](https://www.swoc.in/tour).
 
 ---
 
@@ -241,7 +237,7 @@ We welcome contributions from developers of all backgrounds!
 
 1. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for full guidelines.
 2. Check [Issues](https://github.com/Yashraj-Jangra/MindSpace-intelligent-knowledge-workspace/issues) for available tasks or propose one via the [SWoC Proposal Form](.github/ISSUE_TEMPLATE/swoc_proposal.yml).
-3. Fork, create a branch (`swoc/level1-xyz`), verify tests pass, and submit a PR!
+3. Fork, create a branch (`swoc/easy-xyz`), verify tests pass, and submit a PR!
 
 ---
 

@@ -38,6 +38,11 @@
 
 ---
 
+## SWoC labels
+
+- Use `SWoC27` and exactly one of `Easy`, `Medium`, or `Hard` on each MindSpace SWoC issue and PR. Preserve unrelated labels.
+- These labels track work; scoring depends on an eligible merge and the labels on the PR itself. Do not use Industry difficulty labels.
+
 ## 🛠️ Essential Verification Commands
 
 ```bash

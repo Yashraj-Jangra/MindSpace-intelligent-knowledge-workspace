@@ -9,15 +9,17 @@ Welcome to **MindSpace**! We are thrilled to be participating in **Social Winter
 ### How SWoC 7 Works on MindSpace
 MindSpace participates in SWoC 7 with a structured, fair, and transparent issue allocation and scoring framework. Maintainers actively triage, review, and mentor participants throughout the program.
 
-### Difficulty Levels & Point Distribution
-Issues are tagged according to difficulty and carry official SWoC points:
+### Choosing an issue and checking your score
 
-| Label | Points | Description | Ideal For |
-|---|:---:|---|---|
-| `documentation` | **10 pts** | Improving guides, fixing setup docs, adding code comments, writing API specs | Beginners & Tech Writers |
-| `level1` | **25 pts** | Good first issues, UI visual fixes, design system alignment, adding strict types, minor bug fixes | First-time contributors |
-| `level2` | **45 pts** | New interactive widgets, API CRUD routes, unit test suites, canvas controls, TipTap editor extensions | Intermediate developers |
-| `level3` | **70+ pts** | Real-time WebSocket sync, AI/RAG vector search, BullMQ background jobs, bot gateways, perf optimization | Advanced developers |
+Use `SWoC27` to find programme issues. MindSpace is listed under [Community Projects](https://www.swoc.in/projects). Maintainers apply `SWoC27` and **exactly one** difficulty to both issues and PRs. The labels must appear on the PR itself to score; issue labels are for tracking only. Eligible merged PRs earn:
+
+- `Easy` — 20 points
+- `Medium` — 30 points
+- `Hard` — 40 points
+
+Do not use `Beginner`, `Intermediate` or `Advanced` on MindSpace PRs. These labels are for industry projects and deduct points here.
+
+Register with your exact GitHub username. Only eligible PRs merged during the [coding period](https://www.swoc.in/) count. A self-merged PR earns no points, and Project Admins do not earn contributor points. If a score is missing, check the PR labels and the latest leaderboard update before contacting a maintainer. The [official SWoC tour](https://www.swoc.in/tour) explains how to check your score.
 
 ### Issue Claiming & Assignment Policy
 To ensure fair opportunity for all participants and prevent abandoned issues:
@@ -107,9 +109,9 @@ git pull origin master
 git checkout -b <type>/<short-description>
 ```
 Examples:
-- `swoc/level1-fix-canvas-zoom`
-- `swoc/level2-pomodoro-sound-toggle`
-- `swoc/level3-rag-reranking-pipeline`
+- `swoc/easy-fix-canvas-zoom`
+- `swoc/medium-pomodoro-sound-toggle`
+- `swoc/hard-rag-reranking-pipeline`
 - `docs/setup-troubleshooting-guide`
 
 ### 2. Conventional Commit Messages
@@ -183,10 +185,6 @@ MindSpace follows a strict, high-contrast, editorial architectural style:
 
 ## 🏆 Recognition & Mentorship
 
-Every accepted contribution will:
-- Earn official SWoC 7 points credited on the leaderboard.
-- Be featured in the GitHub Release Notes.
-- Add your profile to the **MindSpace Contributors Hall of Fame**.
-- Top contributors will be eligible for special project badges, recommendation letters, and maintainer roles.
+We feature accepted contributions in the GitHub Release Notes and add contributors to the **MindSpace Contributors Hall of Fame**. Top contributors are eligible for special project badges, recommendation letters, and maintainer roles.
 
 Have questions? Join the discussion on [GitHub Discussions](https://github.com/Yashraj-Jangra/MindSpace-intelligent-knowledge-workspace/discussions) or ask your SWoC mentor!

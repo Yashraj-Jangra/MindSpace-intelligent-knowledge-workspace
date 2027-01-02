@@ -3,24 +3,24 @@ name: "❄️ SWoC 7 Task Proposal & Claim"
 # yamllint disable-line rule:line-length
 description: "Submit a task proposal or claim an issue for Social Winter of Code Season 7"
 title: "[SWoC 7]: <task title>"
-labels: ["swoc-7", "proposal"]
+labels: ["SWoC27", "proposal"]
 body:
   - type: markdown
     attributes:
       value: |
         Welcome to **Social Winter of Code Season 7 (SWoC 7)**!
         Please read CONTRIBUTING.md and ROADMAP.md before submitting.
-        Maintainers will review and assign this issue.
+        Maintainers will confirm one difficulty label and assign this issue.
   - type: dropdown
     id: difficulty
     attributes:
       label: Target Difficulty Level
-      description: Select difficulty according to SWoC scoring guidelines.
+      description: Estimate the scope for planning. This does not set the PR score.
       options:
-        - "Level 1 (Beginner: docs, styling, minor bugfix, typing)"
-        - "Level 2 (Intermediate: new widget, UI component, API CRUD, tests)"
+        - "Easy (docs, styling, minor bugfix, typing)"
+        - "Medium (new widget, UI component, API CRUD, tests)"
         # yamllint disable-line rule:line-length
-        - "Level 3 (Advanced: AI pipeline, canvas engine, bot gateway, perf)"
+        - "Hard (AI pipeline, canvas engine, bot gateway, performance)"
     validations:
       required: true
   - type: textarea

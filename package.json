@@ -58,7 +58,7 @@
     "reactjs-tiptap-editor": "^1.0.29",
     "tailwind-merge": "^2.4.0",
     "zod": "^3.23.8",
-    "bullmq": "^5.8.5",
+    "bullmq": "^6.9.10",
     "ioredis": "^5.4.1",
     "socket.io": "^4.7.5",
     "socket.io-client": "^4.7.5",

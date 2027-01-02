@@ -333,6 +333,11 @@ export function AdvancedNoteEditor({ initialNote }: AdvancedNoteEditorProps) {
             body: formData,
           });
           const data = await res.json();
+          if (!res.ok) {
+            // Throwing stops the editor from inserting a broken image.
+            alert(data.error);
+            throw new Error(data.error);
+          }
           return data.url;
         },
       }),

@@ -1,4 +1,4 @@
-import { test, describe, after } from "node:test";
+import { test, describe, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import { checkRateLimit, rateLimitResponse } from "../lib/rate-limit";
 import { redis } from "../lib/redis";
@@ -33,6 +33,28 @@ describe("checkRateLimit (in-memory path)", () => {
 
     assert.equal(blockedA.success, false);
     assert.equal(firstB.success, true);
+  });
+});
+
+describe("in-memory cleanup", () => {
+  test("short-window traffic does not reset a long-window counter", async () => {
+    let now = Date.now();
+    const clock = mock.method(Date, "now", () => now);
+    try {
+      const identifier = uniq("long");
+      await checkRateLimit({ identifier, limit: 1, windowSeconds: 3600 });
+
+      now += 5 * 60 * 1000;
+      // Push the cache past the cleanup threshold with 60 s entries
+      for (let i = 0; i <= 2000; i++) {
+        await checkRateLimit({ identifier: uniq(`short${i}`), limit: 5, windowSeconds: 60 });
+      }
+
+      const again = await checkRateLimit({ identifier, limit: 1, windowSeconds: 3600 });
+      assert.equal(again.success, false);
+    } finally {
+      clock.mock.restore();
+    }
   });
 });
 
